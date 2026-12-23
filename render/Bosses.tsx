@@ -13,6 +13,7 @@ import { GB, TAU, clamp, damp, lerp, noisify } from './util';
 import { ENEMY_DEFS } from '../engine/enemyDefs';
 import { bf, isKing, BEAT_T, SWAP_T } from '../engine/systems/bossForms';
 import { makeBossMats, useBossRig } from './bossKit';
+import { SlimeKing } from './SlimeKing';
 import { facetGeo } from './facetRock';
 
 const sin = Math.sin, cos = Math.cos;
@@ -345,7 +346,7 @@ export function Lich() {
 }
 
 export function Bosses() {
-  return (<><Golem /><Lich /></>);
+  return (<><Golem /><Lich /><SlimeKing /></>);
 }
 void shakeOff;
 export const __builders = { buildGolem, buildLich };

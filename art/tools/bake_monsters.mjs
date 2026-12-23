@@ -6,11 +6,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { shapes, slimeKing, warlord } from './boss_extras.mjs';
 await MeshoptSimplifier.ready;
 
-const SRC = process.argv[2];
-const OUT = process.argv[3] || new URL('../../public/models/creatures/monsters_v1.bin', import.meta.url).pathname;
-if (!SRC) throw new Error('usage: node bake_monsters.mjs <source dir> [out.bin]');
+const BOSS = process.argv.includes('--bosses');   // the boss set (art/tools/boss_extras.mjs): its own file
+const [SRC, out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const OUT = out || new URL(`../../public/models/creatures/${BOSS ? 'bosses' : 'monsters'}_v1.bin`, import.meta.url).pathname;
+if (!SRC) throw new Error('usage: node bake_monsters.mjs <source dir> [out.bin] [--bosses]');
 const FPS = 15;
 
 // canonical clip -> source clip name (first that exists)
@@ -28,6 +30,11 @@ const MODELS = {
   demon: ['Fly_Demon', FLY, 1700], dragon: ['Fly_Dragon', FLY, 1700], ghost: ['Fly_Ghost', FLY, 1500], ghostskull: ['Fly_Ghost_Skull', FLY, 1600],
   goleling: ['Fly_Goleling_Evolved', FLY, 1700], squidle: ['Fly_Squidle', FLY, 1700],
   wolf: ['Animal_Wolf', WOLF, 1962],
+};
+
+const BOSSES = {
+  slimeking: ['Blob_GreenSpikyBlob', BLOB, 4200, slimeKing],
+  warlord: ['Big_Demon', BIG, 3600, warlord],
 };
 
 const HIT = { Punch: 0.5, Weapon: 0.55, Bite_Front: 0.5, Headbutt: 0.3, Attack: 0.35 };
@@ -72,6 +79,52 @@ function addBrows(verts, tris) {
     }
   }
   return added;
+}
+
+/** Connected pieces of the body mesh (same colour, shared positions), with their bind-space bounds. */
+function pieces(verts, t) {
+  const id = new Map(), up = [];
+  const find = (a) => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; };
+  const node = (v) => { const k = v.p.map((x) => Math.round(x * 500)).join(',') + ',' + v.color; let i = id.get(k); if (i === undefined) { i = up.length; up.push(i); id.set(k, i); } return i; };
+  for (let i = 0; i < t.length; i += 3) { const a = node(verts[t[i]]), b = node(verts[t[i + 1]]), c = node(verts[t[i + 2]]); up[find(a)] = find(b); up[find(b)] = find(c); }
+  const out = new Map();
+  for (let i = 0; i < t.length; i++) {
+    const v = verts[t[i]], r = find(node(v)); let c = out.get(r);
+    if (!c) out.set(r, (c = { color: v.color, min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9], j: v.j0, at: new Set() }));
+    for (let k = 0; k < 3; k++) { c.min[k] = Math.min(c.min[k], v.p[k]); c.max[k] = Math.max(c.max[k], v.p[k]); }
+    c.at.add(i - (i % 3));
+  }
+  return [...out.values()];
+}
+/** Removes the eyeballs (white + pupil; same test as addBrows) and returns where each eye was (bind space: centre of the front face, width, bone).
+ *  `drop(piece)` also removes other pieces (a halo, ...). */
+function cutEyes(verts, t, drop) {
+  const all = pieces(verts, t);
+  const mid = (c, k) => (c.min[k] + c.max[k]) / 2, size = (c, k) => c.max[k] - c.min[k];
+  const pupils = all.filter((c) => c.color === PUPIL);
+  const whites = all.filter((w) => {
+    if (w.color !== EYE_WHITE) return false;
+    const sx = size(w, 0), sy = size(w, 1);
+    return sx > 0 && sy / sx > 0.6 && sy / sx < 1.7 && pupils.some((p) => Math.abs(mid(p, 0) - mid(w, 0)) < sx * 0.4 && Math.abs(mid(p, 1) - mid(w, 1)) < sy * 0.4 && size(p, 0) < sx);
+  });
+  const gone = new Set();
+  for (const c of all) if (whites.includes(c) || c.color === BROW || (drop && drop(c)) || (c.color === PUPIL && whites.some((w) => [0, 1].every((k) => Math.abs(mid(c, k) - mid(w, k)) < size(w, k))))) for (const i of c.at) gone.add(i);
+  for (let i = t.length - 3; i >= 0; i -= 3) if (gone.has(i)) t.splice(i, 3);
+  const eyes = [];
+  for (const w of whites) {
+    const sx = size(w, 0), single = Math.abs(mid(w, 0)) < sx * 0.2;
+    for (const side of single ? [-1, 1] : [Math.sign(mid(w, 0))]) eyes.push({ p: [single ? side * sx * 0.3 : mid(w, 0), mid(w, 1), w.max[2]], size: sx, j: w.j });
+  }
+  return eyes;
+}
+const xyz = (a) => ({ x: a[0], y: a[1], z: a[2] });
+/** inverse of an affine 4x4 (column-major) */
+function invert(m) {
+  const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+  const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = 1 / (a * A + b * B + c * C);
+  const r = [A * D, B * D, C * D, 0, (c * h - b * i) * D, (a * i - c * g) * D, (b * g - a * h) * D, 0, (b * f - c * e) * D, (c * d - a * f) * D, (a * e - b * d) * D, 0, 0, 0, 0, 1];
+  const t = xform(r, [m[12], m[13], m[14]]); r[12] = -t[0]; r[13] = -t[1]; r[14] = -t[2];
+  return r;
 }
 
 // ------------------------------------------------------------------ helpers
@@ -121,7 +174,7 @@ function load(file) {
 }
 
 // ------------------------------------------------------------------ one model
-function bake(key, [file, clipMap, target]) {
+function bake(key, [file, clipMap, target, boss]) {
   const { d, acc } = load(file), N = d.nodes;
   const parent = new Array(N.length).fill(-1);
   N.forEach((n, i) => (n.children || []).forEach((c) => (parent[c] = i)));
@@ -156,6 +209,9 @@ function bake(key, [file, clipMap, target]) {
     }
   }
   const brows = browed.has(key) ? addBrows(verts, tris[0]) : 0;
+  // bosses: the pack's eyes are cut out (their places are handed to the extras, which put glaring slits there)
+  const eyes = boss ? cutEyes(verts, tris[0], boss.drop) : [];
+  if (boss && process.env.PIECES) for (const c of pieces(verts, tris[0])) console.log(c.color.toString(16), c.at.size, c.min.map((x) => x.toFixed(2)), c.max.map((x) => x.toFixed(2)));
   // weld (position + colour + main bone), then simplify each range with colour + normal as attributes
   const map = new Map(), welded = [], remap = verts.map((v) => {
     const k = v.p.map((x) => Math.round(x * 2000)).join(',') + '|' + v.color + '|' + v.n.map((x) => Math.round(x * 5)).join(',') + '|' + v.j0;
@@ -175,6 +231,7 @@ function bake(key, [file, clipMap, target]) {
   // drop unused vertices
   const used = new Map(), V = [], I = [];
   for (const r of ranges) for (const i of r) { let k = used.get(i); if (k === undefined) { k = V.length; V.push(welded[i]); used.set(i, k); } I.push(k); }
+  let bodyN = ranges[0].length;
 
   // --- bones: only joints that carry weight
   const bones = [...new Set(V.flatMap((v) => [v.j0, v.j1]))].sort((a, b) => a - b), bi = new Map(bones.map((j, i) => [j, i]));
@@ -207,11 +264,28 @@ function bake(key, [file, clipMap, target]) {
   // normalise: feet on y = 0, centred on x, height 1 (idle frame 0, weapons ignored)
   const idleName = clipMap.idle.find((n) => anims[n]);
   const S0 = skinAt(worldAt(anims[idleName], 0));
-  const bodyVerts = new Set(); for (let k = 0; k < ranges[0].length; k++) bodyVerts.add(I[k]);
+  const bodyVerts = new Set(); for (let k = 0; k < bodyN; k++) bodyVerts.add(I[k]);
   let minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
   for (const i of bodyVerts) { const q = skinned(S0, V[i]); minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]); minZ = Math.min(minZ, q[2]); maxZ = Math.max(maxZ, q[2]); }
   const k = 1 / (maxY - minY);
   const Norm = [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -((minX + maxX) / 2) * k, -minY * k, 0, 1];
+
+  if (boss) {   // armour / horns / weapons, authored in the normalised idle pose and bound to one bone each
+    const M = skinAt(worldAt(anims[idleName], 0)).map((m) => mul(Norm, m));
+    const inv = M.map(invert);
+    const added = [];
+    const tri = (a, b, c, color, bone) => {
+      const j = names.indexOf(bone); if (j < 0) throw new Error(`${key}: no bone ${bone} (${names.join(' ')})`);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], m = M[j];
+      const nb = [0, 1, 2].map((r) => m[r * 4] * n[0] + m[r * 4 + 1] * n[1] + m[r * 4 + 2] * n[2]), l = Math.hypot(...nb) || 1;
+      for (const p of [a, b, c]) { added.push(V.length); V.push({ p: xform(inv[j], p), n: nb.map((x) => x / l), color, mat: '', j0: j, j1: j, w0: 1 }); }
+    };
+    const headOf = (e) => ({ ...xyz(xform(M[e.j], e.p)), size: e.size * Math.hypot(M[e.j][0], M[e.j][1], M[e.j][2]), bone: names[e.j] });
+    if (process.env.PIECES) { const W = worldAt(anims[idleName], 0); joints.forEach((j, i) => console.log(names[i], xform(Norm, [W[j][12], W[j][13], W[j][14]]).map((x) => x.toFixed(2)).join(' '))); console.log('eyes', JSON.stringify(eyes.map(headOf))); }
+    boss(shapes(tri), eyes.map(headOf));
+    I.splice(bodyN, 0, ...added); bodyN += added.length;
+  }
 
   const clips = {}, frames = [];
   const feet = joints.map((j, i) => [j, names[i]]).filter(([, n]) => /foot|paw|^FFB?\./i.test(n) && !/target|pole/i.test(n)).map(([j]) => j);
@@ -250,7 +324,7 @@ function bake(key, [file, clipMap, target]) {
   const anim = new Uint16Array(frames.length * bones.length * 12);
   frames.forEach((S, f) => bones.forEach((j, b) => { const m = S[j], o = (f * bones.length + b) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) anim[o + r * 4 + c] = half(m[c * 4 + r]); }));
   const out = {
-    key, nv, ni: idx.length, body: ranges[0].length, ext, palette, bones: bones.map((j) => names[j]), frames: frames.length, clips,
+    key, nv, ni: idx.length, body: bodyN, ext, palette, bones: bones.map((j) => names[j]), frames: frames.length, clips,
     materials: V[0].mat ? palette.map((c) => V.find((v) => v.color === c).mat) : undefined,
     size: { w: +((maxX - minX) * k).toFixed(3), d: +((maxZ - minZ) * k).toFixed(3) },
   };
@@ -265,7 +339,7 @@ function half(v) {
 
 const models = [], chunks = []; let off = 0;
 const push = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), at = off; chunks.push(b); off += b.length; const pad = (4 - (off % 4)) % 4; if (pad) { chunks.push(Buffer.alloc(pad)); off += pad; } return at; };
-for (const [key, def] of Object.entries(MODELS)) { const r = bake(key, def); r.out.at = r.blobs.map(push); models.push(r.out); }
+for (const [key, def] of Object.entries(BOSS ? BOSSES : MODELS)) { const r = bake(key, def); r.out.at = r.blobs.map(push); models.push(r.out); }
 let json = Buffer.from(JSON.stringify({ fps: FPS, models }));
 json = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 32)]);
 const head = Buffer.alloc(8); head.write('AMN1'); head.writeUInt32LE(json.length, 4);
