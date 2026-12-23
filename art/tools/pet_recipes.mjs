@@ -133,7 +133,7 @@ export const RECIPES = {
     },
   },
   pet_dragon: {
-    source: 'mon/Fly_Dragon_Evolved.gltf', clips: FLY, target: 1300,
+    source: 'mon/Fly_Dragon_Evolved.gltf', clips: FLY, target: 1300, bones: { 'UpperArm.L': 0.42, 'UpperArm.R': 0.42, Head: 1.12 },
     build(B) {
       const eyes = B.takeEyes();
       B.paint((c, m, p, n) => (c === WHITE ? 0xfff2c4 : c === DARK ? 0x6a2a10 : lum(c) < 80 ? 0xf0862c : n[2] > 0.45 && p[1] < 0.42 && Math.abs(p[0]) < 0.2 ? 0xffeaa8 : 0xffc434));
@@ -232,13 +232,15 @@ export const RECIPES = {
     },
   },
   pet_demigod: {
-    source: 'mon/Fly_Ghost.gltf', clips: FLY, target: 800, bones: { Head: 1.12 },
+    source: 'mon/Fly_Ghost.gltf', clips: FLY, target: 800, bones: { Head: 1.12, 'UpperArm.L': 0.42, 'UpperArm.R': 0.42 },
     build(B) {
       B.takeEyes();
       B.drop((c) => c.color === WHITE || c.color === DARK);
       B.paint((c, m, p) => [p[1] > 0.93 ? 0xffb43c : p[1] < 0.2 ? 0xffd27a : Math.abs(p[0]) > 0.4 ? 0xffe4a0 : 0xfff0c8, 'soft']);
       face(B, 'Head', { dx: 0.15, y: 0.68, r: 0.1, iris: 0xd88a14 });
-      smile(B, 'Head', [0, 0.55, B.front(0, 0.55) + 0.012], 0.042, 0x8a4a20);
+      B.ell('Head', [0, 0.5, B.front(0.14, 0.5) - 0.06], [0.2, 0.13, 0.1], 0xfff0c8);   // closes the cut-out mouth
+      B.ell('Torso', [0, 0.38, B.front(0.14, 0.38) - 0.13], [0.2, 0.17, 0.13], 0xfff0c8);   // ... and the gap behind it when the head tips
+      smile(B, 'Head', [0, 0.55, B.front(0.14, 0.5) + 0.045], 0.042, 0x8a4a20);
       B.torus('Head', [0, 1.2, -0.02], 0.25, 0.034, 0xffd860, { glow: true, rot: [Math.PI / 2 - 0.22, 0, 0] });
       for (const [x, y, z, r] of [[0.68, 0.96, 0.06, 0.1], [-0.72, 0.64, 0.1, 0.075], [-0.52, 1.13, -0.05, 0.055], [0.55, 0.18, 0.12, 0.06]]) { star(B, 'Body1', [x, y, z], r); B.ico('Body1', [x, y, z], [r, r * 0.36, r * 0.36], 0xfff6c0, { glow: true }); }
     },
