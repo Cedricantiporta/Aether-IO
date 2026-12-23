@@ -76,16 +76,13 @@ const CardRow: React.FC<{ g: Group }> = ({ g }) => {
   const c = g.card, col = RARITY_COLOR[c.rarity];
   const numeral = ARCANA_NUMERAL[c.special ?? c.type];
   return (
-    <div className="rpg-frame flex items-start gap-2 p-2" style={{ border: 0, boxShadow: `0 0 14px ${col}44` }} data-testid="run-card">
-      <div className="grid place-items-center shrink-0 rpg-num" style={{ width: '2.4rem', height: '2.4rem', border: 0, borderRadius: 6, background: `${col}33`, color: RARITY_LIGHT[c.rarity], fontSize: numeral && numeral.length > 3 ? '.6rem' : '.8rem' }}>{numeral ?? '*'}</div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <b style={{ color: RARITY_LIGHT[c.rarity] }}>{c.name}</b>
-          {g.count > 1 && <span className="rpg-num" style={{ color: '#f0dca8' }}>x{g.count}</span>}
-          <span className="rpg-label ml-auto !text-[.55rem]" style={{ color: col }}>{RARITY_NAME[c.rarity]}</span>
-        </div>
-        <div className="text-xs leading-snug" style={{ color: 'var(--text)' }}>{c.description}</div>
+    <div className="row" data-testid="run-card">
+      <div className="ru-mark" style={{ background: `${col}55` }}>{numeral ?? '★'}</div>
+      <div className="row-main">
+        <div className="row-name" style={{ color: RARITY_LIGHT[c.rarity] }}>{c.name}{g.count > 1 && ` x${g.count}`}</div>
+        <div className="row-sub">{c.description}</div>
       </div>
+      <span className="tag">{RARITY_NAME[c.rarity]}</span>
     </div>
   );
 };
@@ -100,33 +97,23 @@ export const RunUpgradesDialog: React.FC = () => {
     return { stats: all.filter((g) => !ABILITY_TYPES.has(g.card.type)), abilities: all.filter((g) => ABILITY_TYPES.has(g.card.type)) };
   }, [picks]);
   return (
-    <Modal open={open} onClose={() => close(false)} title="Run Upgrades" icon={<Layers size={20} />} width="34rem" z={250} full>
+    <Modal open={open} onClose={() => close(false)} title="Run Upgrades" icon={<Layers size={30} />} width="36rem" z={250} full>
       {picks.length === 0 ? (
-        <div className="text-center py-8 rpg-label" data-testid="run-upgrades-empty">No upgrades yet</div>
+        <div className="soft text-center py-8" data-testid="run-upgrades-empty">No upgrades yet</div>
       ) : (
-        <div className="flex flex-col gap-3" data-testid="run-upgrades">
-          <section>
-            <div className="rpg-label mb-1">Totals ({picks.length} card{picks.length === 1 ? '' : 's'})</div>
-            <div className="rpg-frame p-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1" data-testid="run-totals">
-              {totals.map((l) => (
-                <div key={l.key} className="flex items-baseline gap-2 text-sm" style={{ color: '#f0dca8' }}>
-                  <span>{l.text}</span>{l.note && <em className="text-[.6rem] opacity-70 not-italic">({l.note})</em>}
-                </div>
-              ))}
-            </div>
-          </section>
-          {stats.length > 0 && (
-            <section>
-              <div className="rpg-label mb-1">Cards</div>
-              <div className="flex flex-col gap-2">{stats.map((g) => <CardRow key={g.key} g={g} />)}</div>
-            </section>
-          )}
-          {abilities.length > 0 && (
-            <section>
-              <div className="rpg-label mb-1">Abilities</div>
-              <div className="flex flex-col gap-2" data-testid="run-abilities">{abilities.map((g) => <CardRow key={g.key} g={g} />)}</div>
-            </section>
-          )}
+        <div className="ru" data-testid="run-upgrades">
+          <div className="sec">Totals <small>{picks.length} card{picks.length === 1 ? '' : 's'}</small></div>
+          <div className="ru-totals" data-testid="run-totals">
+            {totals.map((l) => <div key={l.key}>{l.text} {l.note && <em>({l.note})</em>}</div>)}
+          </div>
+          {stats.length > 0 && (<>
+            <div className="sec">Cards</div>
+            {stats.map((g) => <CardRow key={g.key} g={g} />)}
+          </>)}
+          {abilities.length > 0 && (<>
+            <div className="sec">Abilities</div>
+            <div className="ru" data-testid="run-abilities">{abilities.map((g) => <CardRow key={g.key} g={g} />)}</div>
+          </>)}
         </div>
       )}
     </Modal>

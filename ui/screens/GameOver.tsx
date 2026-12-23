@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { Skull, Home, Swords, Clock, Coins, Crown, Zap, Flame, ArrowUpCircle, Trophy, Medal } from '../components/GoldIcons';
 import { useGameStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
-import { Panel, Ribbon } from '../components/Frame';
 import { Button } from '../components/Button';
 import { timeMMSS } from '../lib/game';
 import { FALL_LINES } from '../../lore';
@@ -13,12 +12,11 @@ import { useUiStore } from '../uiStore';
 import { leaveRun } from '../../engine/deathFlow';
 
 const Row: React.FC<{ icon: React.ReactNode; label: string; value: React.ReactNode; record?: boolean; delay: number }> = ({ icon, label, value, record, delay }) => (
-  <motion.div initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay, type: 'spring', stiffness: 260, damping: 22 }}
-    className="flex items-center gap-3 py-[.4rem]">
-    <span className="text-[var(--gold)]">{icon}</span>
-    <span className="rpg-label flex-1">{label}</span>
-    {record && <span className="rpg-badge record !text-[.55rem]">New record</span>}
-    <span className="rpg-num text-lg text-[var(--gold-light)]">{value}</span>
+  <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay }} className="go-row">
+    <span className="text-[var(--gold-light)]">{icon}</span>
+    <span className="soft">{label}</span>
+    {record && <span className="tag sun">Record</span>}
+    <b>{value}</b>
   </motion.div>
 );
 
@@ -42,23 +40,19 @@ export const GameOver: React.FC = () => {
   const gold = run ? run.goldEarned + run.waveGoldBonus : 0;
 
   return (
-    <motion.div className="absolute inset-0 flex items-center justify-center pe go-root" style={{ zIndex: 120, background: 'radial-gradient(ellipse at center, rgba(70,5,5,.55), rgba(5,0,0,.92))' }}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .8 }}>
-      <div className="flex flex-col items-center go-wrap" style={{ width: '31rem', maxWidth: '94vw' }}>
-        <motion.div initial={{ scale: 2.4, opacity: 0, y: -20 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 130, damping: 14, delay: .2 }} className="text-center z-10 mb-1 go-head">
-          <Skull size={56} color="#ff6b5e" style={{ margin: '0 auto', filter: 'drop-shadow(0 0 18px #f00)' }} />
-          <div className="rpg-logo" style={{ fontSize: '2.3rem', whiteSpace: 'nowrap', backgroundImage: 'none' }}>{run?.victory ? 'Spoils banked' : 'You have fallen'}</div>
+    <motion.div className="win-shade pe go-root" style={{ zIndex: 120, padding: '.6rem' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .8 }}>
+      <div className="rpg-panel go-card">
+        <div>
+          <div className="go-title">{run?.victory ? 'Spoils banked' : 'You have fallen'}</div>
           {!run?.victory && <div className="go-fall">{FALL_LINES[(run?.kills ?? 0) % FALL_LINES.length]}</div>}
-        </motion.div>
-        <Panel className="w-full p-5 pt-8">
+        </div>
+        <div className="go-scroll">
           {run && (
             <>
-              <div className="flex justify-center mb-3 -mt-1">
-                <Ribbon tone="red" className="!text-[1rem]">Depth {run.wave} · Level {run.level}</Ribbon>
-              </div>
+              <div><span className="tag">Depth {run.wave} · Level {run.level}</span></div>
               <DailyResultRows />
               <WavesResultRows />
-              <div className="rpg-frame px-3 py-1 go-rows">
+              <div className="go-rows">
                 {run.towerFloor ? <Row delay={.46} icon={<Crown size={16} />} label="Tower floor cleared" value={run.towerFloor} /> : null}
                 <Row delay={.5} icon={<Crown size={16} />} label="Depth reached" value={run.wave} record={waveRecord} />
                 <Row delay={.54} icon={<Zap size={16} />} label="Ankhs of Life left" value={ankhsLeft} />
@@ -73,11 +67,9 @@ export const GameOver: React.FC = () => {
               </div>
             </>
           )}
-          <div className="flex gap-3 mt-5">
-            <Button className="flex-1 whitespace-nowrap !px-3" variant="primary" size="lg" onClick={resetGame} pulse data-testid="to-village"><Home size={18} /> Return to town</Button>
-          </div>
-          <div className="text-center rpg-label mt-3 !text-[.6rem]">Playing as {hero}<span className="kbd-hint"> · press Enter to return to town</span></div>
-        </Panel>
+        </div>
+        <Button className="w-full" variant="primary" size="lg" onClick={resetGame} data-testid="to-village"><Home size={18} /> Return to town</Button>
+        <div className="soft" style={{ fontSize: 'var(--fs-s)' }}>Playing as {hero.charAt(0) + hero.slice(1).toLowerCase()}<span className="kbd-hint"> · press Enter to return to town</span></div>
       </div>
     </motion.div>
   );

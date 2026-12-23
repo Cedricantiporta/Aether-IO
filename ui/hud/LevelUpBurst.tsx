@@ -28,15 +28,7 @@ export const LevelUpBurst: React.FC = () => {
         {b && (
           <motion.div key={b.id} className="lvb" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
             <div className="lvb-ring">
-              <i className="lvb-rays" />
-              <svg viewBox="0 0 120 120" className="lvb-svg" aria-hidden>
-                <defs><radialGradient id="lvbg" cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#5a3e12" /><stop offset=".7" stopColor="#2a1c08" /><stop offset="1" stopColor="#120c04" /></radialGradient>
-                  <linearGradient id="lvbs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff1c4" /><stop offset=".5" stopColor="#e9b949" /><stop offset="1" stopColor="#8b5a16" /></linearGradient></defs>
-                <circle cx="60" cy="60" r="50" fill="url(#lvbg)" stroke="url(#lvbs)" strokeWidth="3.5" />
-                <circle cx="60" cy="60" r="43" fill="none" stroke="url(#lvbs)" strokeWidth="1" opacity=".8" />
-                {Array.from({ length: 4 }, (_, i) => <path key={i} transform={`rotate(${i * 90} 60 60)`} d="M60 4 L64 12 L60 20 L56 12Z" fill="#f6dc8e" />)}
-              </svg>
-              <div className="lvb-txt"><span>Level</span><b>{b.level}</b></div>
+              <span>Level</span><b>{b.level}</b>
             </div>
             {b.rows.length > 0 && (
               <div className="lvb-rows">

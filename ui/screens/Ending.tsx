@@ -53,7 +53,7 @@ export const EndingScreen: React.FC = () => {
           <div className="ending-title" style={{ fontSize: 'clamp(1.6rem, 3.6vw, 2.4rem)' }}>The Endless Tower is open</div>
           <p>With the Void Herald gone, the old tower outside the village gate has woken. Climb it floor by floor, as high as you dare.</p>
           <p data-testid="hard-unlocked"><b>Hard mode unlocked.</b> Turn it on in Settings: tougher monsters, but +50% gold and XP and better item and card odds.</p>
-          <button className="rpg-btn rpg-btn-primary ending-go" onClick={() => setTowerNote(false)} data-testid="tower-unlocked-ok">Onward</button>
+          <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe" onClick={() => setTowerNote(false)} data-testid="tower-unlocked-ok">Onward</button>
         </motion.div>
       </div>
     );
@@ -67,7 +67,7 @@ export const EndingScreen: React.FC = () => {
     if (first) setTowerNote(true);
   };
   return (
-    <motion.div className="ending-root pe" style={{ background: 'radial-gradient(ellipse at center, rgba(22,16,10,.95), rgba(4,3,2,.99))' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.6 }} data-testid="ending">
+    <motion.div className="ending-root pe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.6 }} data-testid="ending">
       <div className="ending-glow" />
       {step < STORY.length && (
         <div className="ending-story prologue-slide">
@@ -79,7 +79,7 @@ export const EndingScreen: React.FC = () => {
       <AnimatePresence>
         {step === STORY.length && (
           <motion.div key="credits" className="ending-credits" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 1 }}>
-            <div className="rpg-logo" style={{ fontSize: 'clamp(2rem, 4.6vw, 3.6rem)' }}>Aether Survivor</div>
+            <div className="ending-title">Aether Survivor</div>
             {CREDITS.map(([a, b]) => <div key={a} className="ending-credit"><span>{a}</span><b>{b}</b></div>)}
             <div className="ending-credit"><span>And</span><b>you, for playing</b></div>
           </motion.div>
@@ -93,7 +93,7 @@ export const EndingScreen: React.FC = () => {
           <button className="rpg-btn rpg-btn-primary ending-go" onClick={done} data-testid="ending-continue">Continue</button>
         </motion.div>
       )}
-      {step < total - 1 && <button className="rpg-btn story-skip" onClick={() => setStep(total - 1)} data-testid="ending-skip">Skip ›</button>}
+      {step < total - 1 && <button className="rpg-btn pe flow-skip" onClick={() => setStep(total - 1)} data-testid="ending-skip">Skip ›</button>}
     </motion.div>
   );
 };

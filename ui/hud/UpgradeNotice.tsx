@@ -118,12 +118,12 @@ const UpgradePopup: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const inRun = useGameStore((s) => s.status !== GameStatus.MENU);
   return (
     <Modal open onClose={onClose} title="Ways to grow stronger" width="min(30rem, 94vw)" z={240} portal>
-      <div className="upn-list" data-testid="upgrade-popup">
-        {list.length === 0 && <div className="upn-none">Nothing to upgrade right now. Go adventure!</div>}
+      <div className="todo-list" data-testid="upgrade-popup">
+        {list.length === 0 && <div className="soft text-center">Nothing to upgrade right now. Go adventure!</div>}
         {list.map((u) => (
-          <div key={u.key} className="upn-row">
-            <div className="min-w-0"><b>{u.title}</b><em>{u.sub}</em></div>
-            <button className="rpg-btn rpg-btn-sm rpg-btn-primary" onClick={() => { onClose(); const g = useGameStore.getState(); if (u.town && g.status !== GameStatus.MENU && !reachable(u.key)) offerTeleport(() => u.go(useGameStore.getState())); else u.go(g); }}>{u.town && inRun && !reachable(u.key) ? 'Town' : 'Go'}</button>
+          <div key={u.key} className="row">
+            <div className="row-main"><div className="row-name">{u.title}</div><div className="row-sub">{u.sub}</div></div>
+            <button className="rpg-btn rpg-btn-sm pe" onClick={() => { onClose(); const g = useGameStore.getState(); if (u.town && g.status !== GameStatus.MENU && !reachable(u.key)) offerTeleport(() => u.go(useGameStore.getState())); else u.go(g); }}>{u.town && inRun && !reachable(u.key) ? 'Town' : 'Go'}</button>
           </div>
         ))}
       </div>

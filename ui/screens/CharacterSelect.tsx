@@ -11,7 +11,7 @@ import { HeroPreview } from '../components/HeroPreview';
 import { characters, activeChar, charLevel, charEquipment, createChar, deleteChar, setActiveChar, enterWithReload, MAX_CHARS, TINTS, type CharEntry } from '../../characters';
 import { HERO_ICON } from '../hud/TopBars';
 import { ItemSlot } from '../components/ItemSlot';
-import { CloseX } from '../components/CloseX';
+import { PanelHead } from '../components/Frame';
 
 const ROLE: Record<HeroClass, string> = { ARCHER: 'Ranged  |  Damage', WIZARD: 'Ranged  |  Magic', BARBARIAN: 'Melee  |  Defense', KNIGHT: 'Melee  |  Tank', NECROMANCER: 'Ranged  |  Summoner' };
 const BLURB: Record<HeroClass, string> = {
@@ -57,8 +57,8 @@ const Radar: React.FC<{ stats: [string, number][] }> = ({ stats }) => {
   return (
     <svg className="cs-radar" viewBox="0 0 180 160" aria-hidden>
       {[0.25, 0.5, 0.75, 1].map((k) => <polygon key={k} points={ring(k)} fill="none" stroke="rgba(201,160,82,.28)" strokeWidth=".7" />)}
-      {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(201,160,82,.22)" strokeWidth=".6" />; })}
-      <polygon points={stats.map(([, v], i) => pt(i, R * (v / 5)).join(',')).join(' ')} fill="rgba(241,213,142,.28)" stroke="#f1d58e" strokeWidth="1.2" />
+      {stats.map((_, i) => { const [x, y] = pt(i, R); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(255,255,255,.25)" strokeWidth=".6" />; })}
+      <polygon points={stats.map(([, v], i) => pt(i, R * (v / 5)).join(',')).join(' ')} fill="rgba(255,198,61,.45)" stroke="#ffc63d" strokeWidth="1.2" />
       {stats.map(([l, v], i) => { const [x, y] = pt(i, R + 15); return (
         <g key={l}><text x={x} y={y - 2} textAnchor="middle" className="cs-radar-v">{v * 20}</text><text x={x} y={y + 7} textAnchor="middle" className="cs-radar-l">{l.toUpperCase()}</text></g>
       ); })}
@@ -73,7 +73,7 @@ const EquipRow: React.FC<{ eq: ReturnType<typeof charEquipment> }> = ({ eq }) =>
     {EQ_SLOTS.map(([k, label]) => {
       const it = eq[k];
       return <span key={k} className="cs-eq-cell" title={it ? `${label}: ${it.name}${it.rarity ? ` (${it.rarity.toLowerCase()})` : ''}` : `${label}: empty`}>
-        <ItemSlot item={it} size="2.5rem" iconSize={20} dim={!it} noTip tooltip="none" />
+        <ItemSlot item={it} size="2.6rem" iconSize={22} dim={!it} noTip tooltip="none" />
       </span>;
     })}
   </div>
@@ -90,23 +90,18 @@ const NamePopup: React.FC<{ onCancel: () => void; onConfirm: (name: string) => v
     onConfirm(t);
   };
   return (
-    <motion.div className="np-back pe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel}>
-      <motion.div className="np-panel" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.18 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Create name">
-        <i className="np-corner tl" /><i className="np-corner tr" /><i className="np-corner bl" /><i className="np-corner br" />
-        <div className="np-head">
-          <span>Name Your Hero</span>
-          <CloseX onClick={onCancel} />
-        </div>
-        <div className="np-orn"><svg viewBox="0 0 120 40" aria-hidden><g className="np-rays">{Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (0.15 + 0.7 * i / 10); return <line key={i} x1={60} y1={4} x2={60 + Math.cos(a) * 46} y2={4 + Math.sin(a) * 34} />; })}</g><path d="M50 4 L60 16 L70 4" /><path d="M54 4 L60 11 L66 4" /><rect x="57" y="-3" width="6" height="6" transform="rotate(45 60 0)" /></svg></div>
-        <div className="np-field">
+    <motion.div className="win-shade win-top pe" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel}>
+      <motion.div className="rpg-panel np-card" initial={{ scale: 0.92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.18 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Create name">
+        <PanelHead title="Name Your Hero" onClose={onCancel} />
+        <div className="np-body">
           <input autoFocus className="np-input" placeholder="Enter a name" maxLength={12} value={v} data-testid="cs-name-input"
             onChange={(e) => { setV(e.target.value); setErr(''); }}
             onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') onCancel(); }} />
-        </div>
-        <div className={`np-rules ${err ? 'err' : ''}`}>{err || <>Names can use letters and numbers, 2 to 12 characters.<br />Spaces and special characters are not allowed.</>}</div>
-        <div className="np-foot">
-          <button className="np-btn cancel" onClick={onCancel}>Cancel</button>
-          <button className="np-btn confirm" onClick={ok} data-testid="cs-name-confirm">Confirm</button>
+          <div className={`np-rules ${err ? 'err' : ''}`}>{err || 'Names can use letters and numbers, 2 to 12 characters. No spaces or symbols.'}</div>
+          <div className="np-foot">
+            <button className="rpg-btn pe" onClick={onCancel}>Cancel</button>
+            <button className="rpg-btn rpg-btn-primary pe" onClick={ok} data-testid="cs-name-confirm">Confirm</button>
+          </div>
         </div>
       </motion.div>
     </motion.div>
@@ -163,8 +158,9 @@ export const CharacterSelect: React.FC = () => {
   const equip = useMemo(() => (picked ? charEquipment(picked) : null), [picked]);
   const gearKey = equip ? [equip.helmet, equip.armor, equip.gloves, equip.boots, equip.accessory].map((i) => i?.rarity ?? '').join('|') : '';
   return (
-    <div className="absolute inset-0 pe cs-root" style={{ zIndex: 55 }} data-testid="char-select">
+    <div className="absolute inset-0 pe cs-root" style={{ zIndex: 55, backgroundImage: `url(${((import.meta as any).env?.BASE_URL || '/') + 'art/keyart.webp'})` }} data-testid="char-select">
       <div className="cs-vig" />
+      <div className="cs-stage" />
       <HeroPreview hero={hero} tint={mode === 'create' ? cTint : picked?.tint ?? '#ffffff'} gear={mode === 'create' ? '' : gearKey} />
       <div className="cs-head">{mode === 'list' ? 'Choose your character' : 'Create a character'}</div>
 
@@ -180,13 +176,13 @@ export const CharacterSelect: React.FC = () => {
           {chars.length < MAX_CHARS && <button className="cs-item cs-new" onClick={() => setMode('create')} data-testid="cs-new"><span className="cs-plus">+</span><span>New character</span></button>}
         </div>
       ) : (
-        <div className="cs-dias">
+        <div className="cs-classes">
           {HERO_ORDER.map((h, i) => {
             const Icon = HERO_ICON[h];
             return (
-              <motion.button key={h} className={`cs-dia ${cHero === h ? 'on' : ''}`} onClick={() => setCHero(h)} data-testid={`cs-${h}`} title={HERO_META[h].title}
-                style={{ marginLeft: i % 2 ? '4.6rem' : 0 }} initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.07 }}>
-                <span className="cs-dia-frame" /><Icon className="cs-dia-ico" strokeWidth={1.5} />
+              <motion.button key={h} className={`cs-class ${cHero === h ? 'on' : ''}`} onClick={() => setCHero(h)} data-testid={`cs-${h}`}
+                initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.05 }}>
+                <Icon strokeWidth={1.8} /><span>{HERO_META[h].title}</span>
               </motion.button>
             );
           })}
@@ -195,26 +191,27 @@ export const CharacterSelect: React.FC = () => {
 
       <AnimatePresence mode="wait">
         <motion.div key={mode + hero + (picked?.id ?? '')} className="cs-info" initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.25 }}>
-          <div className="cs-name">{mode === 'list' && picked ? picked.name : meta.title}</div>
-          <div className="cs-tag">{mode === 'list' && picked ? `${meta.title} · Lv ${charLevel(picked)}` : `The ${meta.tagline}`}</div>
-          <div className="cs-orn" />
-          <div className="cs-tags">{meta.tags.map((t, k) => <span key={t} data-k={k}>{t}</span>)}</div>
-          <div className="cs-blurb">{BLURB[hero]}</div>
-          <div className="cs-sep" />
-          <Radar stats={PROFILE[hero]} />
-          {mode === 'create' && (<>
-            <div className="cs-row"><span>Complexity</span><span className="cs-stars">{[1, 2, 3].map((n) => <i key={n} className={n <= COMPLEXITY[hero] ? 'on' : ''} />)}</span></div>
-            <div className="cs-weapon">Weapon: <b>{meta.weapon}</b></div>
-            <button className="cs-confirm" onClick={() => setNaming(true)} data-testid="cs-create">Create</button>
-            {chars.length > 0 && <button className="cs-sub" onClick={() => setMode('list')}>Back to characters</button>}
-          </>)}
-          {mode === 'list' && (<>
-            <div className="cs-sep" />
-            <div className="cs-weapon">Weapon: <b>{meta.weapon}</b></div>
-            {equip && <EquipRow eq={equip} />}
-            <button className="cs-confirm" onClick={play} disabled={!picked} data-testid="cs-confirm">Play</button>
-            {picked && <button className="cs-sub danger" onClick={del} data-testid="cs-delete">Delete character</button>}
-          </>)}
+          <div className="rpg-panel cs-card">
+            <div className="cs-scroll">
+              <div className="cs-name">{mode === 'list' && picked ? picked.name : meta.title}</div>
+              <div className="cs-tag">{mode === 'list' && picked ? `${meta.title} · Lv ${charLevel(picked)}` : `The ${meta.tagline}`}</div>
+              <div className="cs-tags">{meta.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+              <div className="cs-blurb">{BLURB[hero]}</div>
+              <Radar stats={PROFILE[hero]} />
+              {mode === 'create' && <div className="cs-row"><span>Complexity</span><span className="cs-stars">{[1, 2, 3].map((n) => <i key={n} className={n <= COMPLEXITY[hero] ? 'on' : ''} />)}</span></div>}
+              <div className="cs-weapon">Weapon: <b>{meta.weapon}</b></div>
+              {mode === 'list' && equip && <EquipRow eq={equip} />}
+            </div>
+            <div className="cs-actions">
+              {mode === 'create' ? (<>
+                <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe" onClick={() => setNaming(true)} data-testid="cs-create">Create {meta.title}</button>
+                {chars.length > 0 && <button className="rpg-btn rpg-btn-sm pe" onClick={() => setMode('list')}>Back to characters</button>}
+              </>) : (<>
+                <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe" onClick={play} disabled={!picked} data-testid="cs-confirm">Play</button>
+                {picked && <button className="rpg-btn rpg-btn-sm pe" onClick={del} data-testid="cs-delete">Delete character</button>}
+              </>)}
+            </div>
+          </div>
         </motion.div>
       </AnimatePresence>
       <AnimatePresence>{naming && <NamePopup onCancel={() => setNaming(false)} onConfirm={create} />}</AnimatePresence>

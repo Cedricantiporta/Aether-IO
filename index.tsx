@@ -6,6 +6,7 @@ import './ui/styles/shell.css';
 import './ui/styles/hud.css';
 import './ui/styles/windows.css';
 import './ui/styles/screens.css';
+import './ui/styles/flow.css';
 import './ui/styles/touch.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';

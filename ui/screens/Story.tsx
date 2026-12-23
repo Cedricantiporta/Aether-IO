@@ -39,7 +39,7 @@ export const Prologue: React.FC<{ force?: boolean; onDone?: () => void }> = ({ f
   });
   if (!open) return null;
   return (
-    <motion.div className="ending-root pe" style={{ zIndex: 210, background: 'radial-gradient(ellipse at center, rgba(22,16,10,.94), rgba(4,3,2,.99))' }}
+    <motion.div className="ending-root pe" style={{ zIndex: 210, }}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} onClick={next} data-testid="prologue">
       <div className="ending-glow" />
       <div className="ending-story prologue-slide">
@@ -47,7 +47,7 @@ export const Prologue: React.FC<{ force?: boolean; onDone?: () => void }> = ({ f
           <motion.p key={n} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.9 }}>{PROLOGUE[n]}</motion.p>
         </AnimatePresence>
       </div>
-      <button className="rpg-btn story-skip" onClick={(e) => { e.stopPropagation(); close(); }} data-testid="prologue-skip">Skip ›</button>
+      <button className="rpg-btn pe flow-skip" onClick={(e) => { e.stopPropagation(); close(); }} data-testid="prologue-skip">Skip ›</button>
     </motion.div>
   );
 };
@@ -63,14 +63,14 @@ export const StoryBook: React.FC = () => {
   const cur = CHAPTERS.find((c) => c.id === sel) ?? CHAPTERS[0];
   const unlocked = loreUnlocked(cur, prog);
   return (<>
-    <Modal open={open && !replay} onClose={() => setOpen(false)} title="Story" icon={<BookOpen size={20} />} width="44rem" z={255} full>
+    <Modal open={open && !replay} onClose={() => setOpen(false)} title="Story" icon={<BookOpen size={30} />} width="44rem" z={255} full>
       <div className="story-wrap" data-testid="story-book">
         <nav className="story-nav rpg-scroll">
           {CHAPTERS.map((c) => {
             const ok = loreUnlocked(c, prog);
-            return <button key={c.id} className={`story-ch ${sel === c.id ? 'on' : ''} ${ok ? '' : 'locked'}`} onClick={() => setSel(c.id)}>{ok ? c.title : <><Lock size={11} /> {c.title.split('.')[0]}. ???</>}</button>;
+            return <button key={c.id} className={`row pe ${sel === c.id ? 'is-sel' : ''} ${ok ? '' : 'soft'}`} onClick={() => setSel(c.id)}>{ok ? c.title : <><Lock size={11} /> {c.title.split('.')[0]}. ???</>}</button>;
           })}
-          <button className="story-ch replay" onClick={() => setReplay(true)}>Replay the prologue</button>
+          <button className="rpg-btn rpg-btn-sm pe mt-auto" onClick={() => setReplay(true)}>Replay the prologue</button>
         </nav>
         <article className="story-text rpg-scroll">
           {unlocked ? <>

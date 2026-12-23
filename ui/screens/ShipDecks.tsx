@@ -20,14 +20,12 @@ export const ShipDecks: React.FC = () => {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="decks" className="absolute inset-0 grid place-items-center pe" style={{ zIndex: 126, background: 'radial-gradient(ellipse at center, rgba(20,60,80,.45), rgba(6,16,26,.88))' }}
+        <motion.div key="decks" className="win-shade pe" style={{ zIndex: 126 }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-testid="ship-decks">
-          <motion.div className="shipdeck-panel"
+          <motion.div className="rpg-panel shipdeck-panel"
             initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
-            <div className="text-center" style={{ color: '#fff6e0' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 800, fontFamily: 'var(--font-title)' }}>Captain Rhea's Decks</div>
-              <div style={{ fontSize: '.95rem', opacity: 0.85 }}>Pick one. All {count} cards are yours at once ({mix.map((n, i) => `${n} ${RARITY_NAMES[i]}`).join(', ')}).</div>
-            </div>
+            <div className="rpg-title head-title">Captain Rhea's Decks</div>
+            <div className="soft">Pick one. All {count} cards are yours at once ({mix.map((n, i) => `${n} ${RARITY_NAMES[i]}`).join(', ')}).</div>
             <div className="shipdeck-grid">
               {SHIP_DECKS.map((d) => {
                 const c = DECK_COLOR[d.id] ?? '#6fd0e0';
