@@ -1,5 +1,6 @@
 // Writes where the hero is onto <html> for the stylesheets: --t (the glass tint of the place), data-fight (enemies alive /
 // boss / objective running, cave floors below the first), data-town and data-area. Checked a few times a second; the DOM is only touched when something changes.
+import { device } from '../../engine/device';
 import React, { useEffect, useRef } from 'react';
 import { world } from '../../engine/world';
 import { BIOMES } from '../../engine/roomDefs';
@@ -30,6 +31,9 @@ function hostileNear(): boolean {
 }
 
 export const PlaceWatch: React.FC = () => {
+  // frosted glass behind the panels (ui/styles/shell.css): not on touch devices, Low graphics or battery saver (blur is a GPU cost every frame)
+  const blur = useGameStore((s) => !device.touch && s.settings.quality !== 'LOW' && !s.settings.batterySaver);
+  useEffect(() => { document.documentElement.dataset.blur = blur ? '1' : '0'; }, [blur]);
   const last = useRef({ t: '', f: '', town: '', area: '' });
   useEffect(() => {
     const root = document.documentElement;

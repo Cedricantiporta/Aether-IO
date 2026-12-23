@@ -810,7 +810,7 @@ body.is-dragging .drop-cell.drop-hot > .rpg-slot { outline: 2px solid rgba(233, 
 .rw-refresh:active:not(:disabled) { box-shadow: 0 1px 0 #3f86b8; }
 .rw-trend b { color: #ffe27a; }
 .dc-chip.lock { opacity: .45; cursor: not-allowed; }
-.rpg-panel.stone { -webkit-backdrop-filter: blur(8px) saturate(1.1); backdrop-filter: blur(8px) saturate(1.1); outline: 0 !important; }
+
 .sw-win { display: flex; width: min(60rem, calc(100vw - 2rem)); height: min(34rem, calc(100vh - 2rem)); scrollbar-width: thin; border-image: none !important; outline: 0 !important; overflow: hidden; scrollbar-color: rgba(255, 255, 255, .28) transparent; background: var(--z-panel) !important; border: 0 !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .42) !important; color: #fff; border-radius: var(--r-panel) !important; }
 .ws-win { width: min(64rem, 96vw); height: min(38rem, 90vh); display: flex; flex-direction: column; border-image: none !important; outline: 0 !important; background: var(--z-panel) !important; border: 0 !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .42) !important; color: #fff; border-radius: var(--r-panel) !important; }
 .np-panel { position: relative; width: min(38rem, 100%); border-image: none !important; outline: 0 !important; font-family: var(--font-body); background: var(--z-panel) !important; border: 0 !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .42) !important; color: #fff; border-radius: var(--r-panel) !important; }

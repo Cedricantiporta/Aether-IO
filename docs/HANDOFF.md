@@ -480,6 +480,7 @@ effect pools; the town's nature kit (trees, forest, fences, buildings ... ) is O
 **Download size (owner 2026-10-25: Vercel storage).** Big kit GLBs (nature_qt / qt2, village_qt, kit_v3, town_kit_v2, nature_kit_v1, creature_kit_v1) are meshopt-compressed in FILTER mode (`art/tools/squeeze_glb.mjs`: no quantization, attributes decode to their original types; re-run it after a Blender script rebuilds a kit). `creatures/monsters_v1.bin` (~1 MB) has its own compact format (quantized mesh, half-float bone frames). Art WebPs are re-encoded at quality 74, music at 96 kbps, the summon videos at CRF 31. `vercel.json` turns off preview deployments for `claude/*` branches (only `main` deploys).
 
 ### 3.9 UI: tinted glass (owner-approved)
+**Frosted glass (owner: 'add blur')**: `:root[data-blur='1']` (end of `ui/styles/shell.css`) blurs the game behind windows and small panels and uses a thinner tint; `ui/hud/PlaceWatch.tsx` sets it to 0 on touch devices, Low graphics and battery saver. Never blur bars, skill slots or anything animated.
 **Look:** soft see-through panels tinted by the place the hero is in, white text with a soft shadow, no line borders, frames,
 hairlines or underlines, no `backdrop-filter` on big layers (windows use opacity ~.87). Fonts are self-hosted (offline APK):
 **Fredoka** for titles, numbers, buttons; **Nunito** for text (`ui/styles/fonts/`, OFL). Cinzel is only for the 3D town

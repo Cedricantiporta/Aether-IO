@@ -123,3 +123,9 @@ button.rpg-toggle[aria-checked='true'], .rpg-toggle[aria-checked='true'] { backg
 
 /* talent tree art inside the nodes / detail badge */
 .tt-dicon > .tt-art { position: absolute; inset: 0; }
+
+/* ---- frosted glass (owner: 'add blur'): only where the GPU can afford it. data-blur is set by ui/hud/PlaceWatch.tsx: off on touch devices,
+   on Low graphics and with the battery saver, where the panels keep the denser tint instead. Bars and skill slots are never blurred. ---- */
+:root[data-blur='1'] { --glass: rgba(var(--t), .5); --win: rgba(var(--t), .66); }
+:root[data-blur='1'] :is(.rpg-panel, .dlg, .dlg-offer, .qb-band, .fullmap-card) { -webkit-backdrop-filter: blur(18px) saturate(1.25) brightness(.82); backdrop-filter: blur(18px) saturate(1.25) brightness(.82); }
+:root[data-blur='1'] :is(.qt-row, .qt-more, .upn-pill, .cpill, .area-pill, .target-frame, .objective, .stage-timer, .coop-hud, .interact-pill, .toast-pill) { -webkit-backdrop-filter: blur(9px) brightness(.88); backdrop-filter: blur(9px) brightness(.88); }
