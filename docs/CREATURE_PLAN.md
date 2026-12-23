@@ -3,7 +3,7 @@
 ## Real animated monsters (Quaternius "Ultimate Monsters", GPU instanced skinning)
 
 Most regular monsters are drawn with real skeletal models. Everything else (crabs, scorpion, scarab, golemites, shieldbearer, haunted armor, boar, sapling, bone golem, lake hydra,
-boss crystal / hydra head, skeletons, pets, bosses) uses the creature kit below or the skeleton rigs. Until `monsters_v1.bin` is loaded (or if it fails) every kind shows its kit model.
+boss crystal / hydra head, skeletons, pets, and the bosses not listed under "Real boss models") uses the creature kit below or the skeleton rigs. Until `monsters_v1.bin` is loaded (or if it fails) every kind shows its kit model.
 
 - **Asset** `public/models/creatures/monsters_v1.bin` (~1 MB), baked by `node art/tools/bake_monsters.mjs <dir with the pack's .gltf files + Atlas_Monsters.png>` (the source files are not
   in the repo; CC0 from quaternius.com). Per model: mesh simplified to ~1-2k triangles, palette index per vertex (the pack's flat colour atlas), 2 bone weights, finger joints folded into the hands,
@@ -18,6 +18,22 @@ boss crystal / hydra head, skeletons, pets, bosses) uses the creature kit below 
 - Kind -> model: SLIME greenblob, SPLITTER pinkblob (dark green), GOBLIN / GOBLIN_ARCHER (bow) / BRUTE orc (club on goblin + brute), ZOMBIE / MUMMY (wraps) orc skull,
   BAT / BOSS_IMP demon, BOSS_WYRMLING dragon, WRAITH skull ghost, FROST_WISP ghost, CULTIST wizard blob, CINDER_SHAMAN tribal, BOMBER spiky blob, SPORECAP mushroom,
   BANDIT ninja, YETI yeti, VOID_STALKER blue demon (purple), VOID_EYE squidle, GARGOYLE goleling (stone), DIREWOLF / HELLHOUND wolf.
+
+## Real boss models
+
+Owner: bosses are REAL models made menacing (never "cute baby toys": no sleepy faces or big round pupils; angry brows, narrow glowing eyes, fangs, horns, armour). Looks only; engine state drives them.
+
+| Boss | Model / file | Notes |
+|---|---|---|
+| Glacius | CC0 ice dragon, `render/wyrmMesh.ts` (bundled 20 KB, `art/tools/bake_ice_dragon.py`) + `render/wyrmRig.ts` | SkinnedMesh with bones built in code: body below the rim, neck bent along a curve, wings spread, two of its legs as rim claws; ~2.9k tris, 10 draw calls |
+| Slime King | spiky blob, `creatures/bosses_v1.bin` + `render/SlimeKing.tsx` | crown, fangs, slits; the instanced splitter of that one enemy is scaled to 0; ~4.6k tris, 1 draw call |
+| Ignar | pack demon, `bosses_v1.bin` + `render/warlordAnim.ts` in `Bosses2.tsx` | armour, ram horns, great sword; form tint / wings / auras as before; ~4.1k tris, 1 draw call |
+| Lich / Lich King | the KayKit skeleton already shipped (`skeletons.glb`) + `render/lichRig.ts` | no extra download; ~3.8k tris, 12 draw calls |
+| Dark Dragon (summon) | the ice dragon dyed black, `wyrmRig.darkWyrmDef()` | jointed RigDef for `Minions.tsx` |
+
+`bosses_v1.bin` (~200 KB): `node art/tools/bake_monsters.mjs <pack dir> --bosses`; extras per boss in `art/tools/boss_extras.mjs` (authored in the idle pose, one bone each; `PIECES=1` prints mesh pieces and bone positions); colours / glow in `render/bossModels.ts`; `render/bossActor.ts` = the one-instance clip player. Fetched when the game scene module loads; until then the old model shows.
+
+Kept on purpose: Gorath (faceted boulders, the owner asked for them; no CC0 golem beat them), Elderroot, Hydra, Dune Colossus, Void Herald, bone golem (no real model tried that clearly wins).
 
 ## Creature kit v1 (bosses, pets, boss adds and the remaining monsters)
 
