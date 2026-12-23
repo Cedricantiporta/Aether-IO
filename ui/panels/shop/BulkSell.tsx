@@ -28,14 +28,14 @@ export const BulkSellPopup: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     <Modal open portal ribbon title="Bulk sell" tone="gold" width="22rem" z={180} onClose={onClose}>
       <div className="flex flex-col gap-3" data-testid="bulk-sell">
         <div className="flex gap-1.5">
-          <button className={`bk-chip pe ${mode === 'ITEMS' ? 'on' : ''}`} onClick={() => setMode('ITEMS')} data-testid="bk-mode-items"><span>Gear and loot</span></button>
-          <button className={`bk-chip pe ${mode === 'MATERIALS' ? 'on' : ''}`} onClick={() => setMode('MATERIALS')} data-testid="bk-mode-mats"><span>Materials</span></button>
+          <button className={`rpg-btn rpg-btn-sm pe bk-chip ${mode === 'ITEMS' ? 'is-active' : ''}`} onClick={() => setMode('ITEMS')} data-testid="bk-mode-items"><span>Gear and loot</span></button>
+          <button className={`rpg-btn rpg-btn-sm pe bk-chip ${mode === 'MATERIALS' ? 'is-active' : ''}`} onClick={() => setMode('MATERIALS')} data-testid="bk-mode-mats"><span>Materials</span></button>
         </div>
         {mode === 'MATERIALS' ? (<>
           <div className="bk-sec">Crafting materials by rarity</div>
           <div className="bk-tiers" data-testid="bk-mat-tiers">
             {RARITIES.map((r) => (
-              <button key={r} className={`bk-chip pe ${matR.includes(r) ? 'on' : ''}`} style={{ ['--rc' as any]: RARITY_COLOR[r] }} onClick={() => toggleMat(r)} data-testid={`bk-mat-${r}`}>
+              <button key={r} className={`rpg-btn rpg-btn-sm pe bk-chip ${matR.includes(r) ? 'is-active' : ''}`} style={{ ['--rc' as any]: RARITY_COLOR[r] }} onClick={() => toggleMat(r)} data-testid={`bk-mat-${r}`}>
                 <span>{r === 'LEGENDARY' ? 'Legend' : r.charAt(0) + r.slice(1).toLowerCase()}</span><b>{matCount(r)}</b>
               </button>
             ))}
@@ -44,21 +44,21 @@ export const BulkSellPopup: React.FC<{ onClose: () => void }> = ({ onClose }) =>
         <div className="bk-sec">Gear tiers</div>
         <div className="bk-tiers">
           {RARITIES.map((r) => (
-            <button key={r} className={`bk-chip pe ${o.rarities.includes(r) ? 'on' : ''}`} style={{ ['--rc' as any]: RARITY_COLOR[r] }} onClick={() => toggle(r)} data-testid={`bk-${r}`}>
+            <button key={r} className={`rpg-btn rpg-btn-sm pe bk-chip ${o.rarities.includes(r) ? 'is-active' : ''}`} style={{ ['--rc' as any]: RARITY_COLOR[r] }} onClick={() => toggle(r)} data-testid={`bk-${r}`}>
               <span>{r === 'LEGENDARY' ? 'Legend' : r.charAt(0) + r.slice(1).toLowerCase()}</span><b>{tierCount(r)}</b>
             </button>
           ))}
         </div>
         <div className="bk-sec flex items-center justify-between">Loot
-          <button className="ax-btn pe" style={{ padding: '.1rem .6rem', fontSize: '.62rem' }} onClick={() => setO({ rarities: [], loot: true, craftMats: true })} data-testid="bk-loot-only">Loot only</button>
+          <button className="rpg-btn rpg-btn-sm pe" onClick={() => setO({ rarities: [], loot: true, craftMats: true })} data-testid="bk-loot-only">Loot only</button>
         </div>
         <label className="bk-row pe"><input type="checkbox" checked={o.loot} onChange={(e) => setO((p) => ({ ...p, loot: e.target.checked }))} data-testid="bk-loot" /> Monster loot and fish <b className="bk-n">{lootN}</b> <em>(not used in crafting)</em></label>
         <label className="bk-row pe"><input type="checkbox" checked={o.craftMats} onChange={(e) => setO((p) => ({ ...p, craftMats: e.target.checked }))} data-testid="bk-mats" /> Crafting materials and ingredients <b className="bk-n">{matN}</b></label>
         </>)}
         <div className="bk-sum">Selling <b>{pick.count}</b> item{pick.count === 1 ? '' : 's'} for <b className="g">{pick.gold.toLocaleString()} G</b><em>Equipped gear, potions, cores, shards and reforge tools are never sold.</em></div>
-        <div className="flex gap-1.5 justify-end">
-          <button className="ax-btn pe" onClick={onClose}>Cancel</button>
-          <button className="ax-btn gold pe" disabled={!pick.count} data-testid="bk-go"
+        <div className="flex gap-2">
+          <button className="rpg-btn pe flex-1" onClick={onClose}>Cancel</button>
+          <button className="rpg-btn rpg-btn-primary pe flex-1" disabled={!pick.count} data-testid="bk-go"
             onClick={() => (risky ? ask({ title: 'Are you sure?', body: `Sell ${pick.count} items for ${pick.gold.toLocaleString()} G? This cannot be undone.`, confirmLabel: 'Sell', tone: 'danger', onConfirm: go }) : go())}>Sell</button>
         </div>
       </div>

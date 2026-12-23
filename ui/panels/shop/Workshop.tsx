@@ -21,7 +21,7 @@ import { CoinGlyph } from '../../components/SkillIcons';
 import { QtyStepper } from '../../components/Modal';
 import { ForgeCinematic, type ForgeOutcome } from '../../components/ForgeCinematic';
 import { RARITY_COLOR, RARITY_TEXT, STAT_LABEL, fmtItemStat } from '../../lib/game';
-import { CloseX } from '../../components/CloseX';
+import { PanelHead } from '../../components/Frame';
 import { canCraftRecipe, canCraftSlot } from '../../lib/alerts';
 
 const RNAME: Record<Rarity, string> = { COMMON: 'Common', UNCOMMON: 'Uncommon', RARE: 'Rare', EPIC: 'Epic', LEGENDARY: 'Legendary', MYTHIC: 'Mythic' };
@@ -71,9 +71,9 @@ export const Workshop: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   void craftItem;
 
   return createPortal(
-    <div className="ws-backdrop pe" onClick={onClose} data-testid="workshop">
-      <motion.div className="ws-win" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
-        <div className="ws-head"><Hammer size={20} /> Workshop <em>Forge new gear from shards, gold and monster loot</em><CloseX onClick={onClose} /></div>
+    <div className="win-shade win-top pe" onClick={onClose} data-testid="workshop">
+      <motion.div className="rpg-panel win ws-win" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
+        <PanelHead title="Workshop" sub="Forge new gear from shards, gold and monster loot" icon={<Hammer size={30} />} onClose={onClose} />
         <div className="ws-body">
           {/* category tree */}
           <div className="ws-tree rpg-scroll" data-testid="craft-slots">
@@ -97,7 +97,7 @@ export const Workshop: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             <div className="ws-title" style={{ color: RARITY_TEXT[rarity] }}>{RNAME[rarity]} {SLOT_LABEL[slot]}{slot === 'weapon' ? ` · ${hero.charAt(0) + hero.slice(1).toLowerCase()}` : ''}</div>
             <div className="ws-stage">
               <div className="ws-glow" style={{ ['--rc' as any]: RARITY_COLOR[rarity] }} />
-              <div className="ws-anvil-art"><AnvilGlyph size={150} glow /></div>
+              <div className="ws-anvil-art"><AnvilGlyph size={120} glow /></div>
               <div className="ws-result">{templates[0] && <ItemSlot item={{ ...templates[0], rarity }} size="5.4rem" iconSize="78%" tooltip="none" compare={false} />}</div>
             </div>
             {heroRank < recipe.rankReq && <div className="ws-lock" data-testid="craft-lock"><Lock size={12} /> Needs Lv {recipe.rankReq} (you are Lv {heroRank})</div>}
@@ -117,10 +117,10 @@ export const Workshop: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           {/* materials + rates + craft */}
           <div className="ws-side">
             <div className="ws-sec">Materials</div>
-            <div className="ws-mats rpg-scroll">
+            <div className="mats rpg-scroll">
               <Mat art={<ItemArt item={shardItem(rarity, 1)} size="100%" />} name={`${RNAME[rarity]} Shard`} have={materials[rarity]} need={recipe.shards * q}
-                info={<SimpleTip title={`${RNAME[rarity]} Shard`} color={RARITY_TEXT[rarity]} lines={[<span key="h">You have <b>{materials[rarity].toLocaleString()}</b></span>, <span key="s" className="muted">From: monster and boss drops, summons, and fusing lower shards (Blacksmith &gt; Shards)</span>]} />} />
-              <Mat art={<CoinGlyph size={30} />} name="Gold" have={gold} need={recipe.gold * q} info={<SimpleTip title="Gold" lines={[<span key="h">You have <b>{gold.toLocaleString()}</b></span>, <span key="s" className="muted">From: monsters, chests, quests and selling loot</span>]} />} />
+                info={<SimpleTip title={`${RNAME[rarity]} Shard`} color={RARITY_TEXT[rarity]} lines={[<span key="h">You have <b>{materials[rarity].toLocaleString()}</b></span>, <span key="s" className="soft">From: monster and boss drops, summons, and fusing lower shards (Blacksmith &gt; Shards)</span>]} />} />
+              <Mat art={<CoinGlyph size={30} />} name="Gold" have={gold} need={recipe.gold * q} info={<SimpleTip title="Gold" lines={[<span key="h">You have <b>{gold.toLocaleString()}</b></span>, <span key="s" className="soft">From: monsters, chests, quests and selling loot</span>]} />} />
               {recipe.loot.map((l) => <Mat key={l.id} art={<ItemArt item={lootItem(l.id)} size="100%" />} name={LOOT_BY_ID[l.id].name} have={lootOwned(inventory, l.id)} need={l.count * q} info={lootInfo(l.id, lootOwned(inventory, l.id))} />)}
             </div>
             <div className="ws-sec">Rates</div>
@@ -132,7 +132,7 @@ export const Workshop: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             </div>
             <div className="ws-sec">Quantity</div>
             <QtyStepper value={q} max={maxQty} onChange={setQty} />
-            <button className={`forge-btn ws-go ${missing.length ? 'off' : 'on'}`} disabled={missing.length > 0} title={reason || undefined} onClick={craft} data-testid="craft-btn"><Hammer size={20} /> {q > 1 ? `Craft x${q}` : 'Craft'}</button>
+            <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe ws-go" disabled={missing.length > 0} title={reason || undefined} onClick={craft} data-testid="craft-btn"><Hammer size={20} /> {q > 1 ? `Craft x${q}` : 'Craft'}</button>
           </div>
         </div>
       </motion.div>
@@ -150,12 +150,12 @@ const lootInfo = (id: string, have: number): React.ReactNode => {
   const d = LOOT_BY_ID[id]; if (!d) return null;
   const src = lootSources(id).map(srcName);
   return <SimpleTip title={d.name} sub={`${d.rarity.toLowerCase()} material`} color={RARITY_TEXT[d.rarity]} body={d.desc}
-    lines={[<span key="h">You have <b>{have.toLocaleString()}</b></span>, <span key="s" className="muted">Drops from: {src.length ? src.join(', ') : 'unknown'}</span>]} />;
+    lines={[<span key="h">You have <b>{have.toLocaleString()}</b></span>, <span key="s" className="soft">Drops from: {src.length ? src.join(', ') : 'unknown'}</span>]} />;
 };
 const Mat: React.FC<{ art: React.ReactNode; name: string; have: number; need: number; info?: React.ReactNode }> = ({ art, name, have, need, info }) => (
-  <div className={`ws-mat ${have >= need ? 'ok' : 'no'}`} data-testid="craft-need" {...(info ? tip(info) : {})}>
-    <span className="ws-mat-art">{art}</span>
-    <span className="ws-mat-n">{name}</span>
+  <div className={`mat ${have >= need ? 'ok' : 'no'}`} data-testid="craft-need" {...(info ? tip(info) : {})}>
+    <span className="mat-art">{art}</span>
+    <span className="mat-n">{name}</span>
     <b>{have.toLocaleString()} / {need.toLocaleString()}</b>
   </div>
 );

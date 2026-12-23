@@ -44,28 +44,28 @@ export const GearAscend: React.FC = () => {
   return (
     <div className="flex flex-col gap-2" data-testid="gear-ascend">
       <div className="rpg-label">Ascend</div>
-      <div className="rpg-parchment p-3 text-[.8rem] leading-snug">Own copies of the same gear piece (same name and tier)? Put the piece to keep in the slot, then tick up to {MAX_SACRIFICE} duplicates from your bag to sacrifice: each one gives the keeper a gold star (+{Math.round(GEAR_STAR_BONUS * 100)}% base stats, up to {GEAR_MAX_STARS}). Upgrades, grade and bonus lines are kept; bonus lines are not boosted.</div>
+      <div className="note">Own copies of the same gear piece (same name and tier)? Put the piece to keep in the slot, then tick up to {MAX_SACRIFICE} duplicates from your bag to sacrifice: each one gives the keeper a gold star (+{Math.round(GEAR_STAR_BONUS * 100)}% base stats, up to {GEAR_MAX_STARS}). Upgrades, grade and bonus lines are kept; bonus lines are not boosted.</div>
       <div className={`flex flex-col items-center gap-1 ${hot ? 'drop-hot' : ''}`} {...props} data-testid="ascend-slot">
         <div className="rpg-label">Piece to keep</div>
-        <div style={{ width: '4.6rem', height: '4.6rem' }} className="rounded-2xl border-2 border-dashed border-[var(--good)] flex items-center justify-center">
+        <div style={{ width: '4.6rem', height: '4.6rem' }} className="ascend-hole">
           {keep ? <ItemSlot item={keep} size="4.2rem" iconSize={40} tooltip="none" compare={false} onClick={() => { setKeep(''); setSacIds([]); }} /> : <span className="text-[1.6rem] opacity-60">+</span>}
         </div>
-        {keep && <div className="text-[.72rem] muted">{keep.name} · {gearStars(keep)}/{GEAR_MAX_STARS} stars · tap to remove</div>}
+        {keep && <div className="small soft">{keep.name} · {gearStars(keep)}/{GEAR_MAX_STARS} stars · tap to remove</div>}
       </div>
       {!keep && (keepers.length ? (<>
-        <div className="text-[.75rem] muted">Tap a piece (worn gear included, highest CP first)</div>
+        <div className="small soft">Tap a piece (worn gear included, highest CP first)</div>
         <div className="slot-grid" data-testid="ascend-keepers">{keepers.map((k) => (
           <ItemSlot key={k.id} item={k} fluid size="100%" iconSize="78%" tooltip="none" onClick={() => { setKeep(k.id); setSacIds([]); }}>
-            {wornIds.has(k.id) && <i className="absolute top-0 left-0 px-1 rounded-br text-[.55rem] font-bold bg-[var(--good)] text-black" aria-label="Equipped">E</i>}
+            {wornIds.has(k.id) && <i className="slot-eq" aria-label="Equipped">E</i>}
           </ItemSlot>
         ))}</div>
       </>) : <div className="rpg-label">No duplicates to ascend (a piece below 5 stars plus a same-name, same-tier copy in your bag).</div>)}
       {keep && (<>
-        <div className="text-[.75rem] muted">Duplicates to sacrifice (consumed) · {picked.length}/{room} chosen · highest CP first</div>
+        <div className="small soft">Duplicates to sacrifice (consumed) · {picked.length}/{room} chosen · highest CP first</div>
         <div className="slot-grid" data-testid="ascend-sacrifices">{dupes.map((d) => (
           <ItemSlot key={d.id} item={d} fluid size="100%" iconSize="78%" tooltip="none" selected={picked.includes(d.id)} onClick={() => toggle(d.id)} />
         ))}</div>
-        <button className="rpg-btn bevel pe px-4 py-2 self-center" disabled={!picked.length} data-testid="gear-ascend-go" onClick={go}>Ascend {keep.name} ★{picked.length > 1 ? ` x${picked.length}` : ''}</button>
+        <button className="rpg-btn rpg-btn-sm pe self-center" disabled={!picked.length} data-testid="gear-ascend-go" onClick={go}>Ascend {keep.name} ★{picked.length > 1 ? ` x${picked.length}` : ''}</button>
       </>)}
       {cine && <ForgeCinematic item={cine.preview} run={cine.run} heading="Ascension Result" noLevel onDone={() => setCine(null)} />}
     </div>

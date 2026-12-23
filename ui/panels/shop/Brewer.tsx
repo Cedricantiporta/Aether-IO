@@ -50,28 +50,28 @@ export const BrewerTab: React.FC = () => {
           ))}
         </ShopGrid>
       </div>
-      <div className="brew-card">
-        <div className="brew-name" style={{ color: RARITY_TEXT[d.rarity] }}><FlaskConical size={16} /> {d.name}</div>
-        <div className="brew-fx" style={{ color: d.color }}>{d.effect} <em>· lasts one run</em></div>
-        {freeBrew && <div className="rpg-frame gold p-2 mt-2 text-[.8rem] text-center" data-testid="brew-free">Your first Elixir of Might is on the house: no ingredients, no gold.</div>}
+      <div className="card">
+        <div className="card-name" style={{ color: RARITY_TEXT[d.rarity] }}><FlaskConical size={16} /> {d.name}</div>
+        <div className="card-fx" style={{ color: d.color }}>{d.effect} <em>· lasts one run</em></div>
+        {freeBrew && <div className="note" data-testid="brew-free">Your first Elixir of Might is on the house: no ingredients, no gold.</div>}
         <div className="rpg-label mt-3 mb-1.5">Ingredients</div>
-        <div className="ws-mats">
+        <div className="mats">
           {d.parts.map((p) => <Mat key={p.id} art={<ItemArt item={lootIcon(p.id)} size="100%" />} name={LOOT_BY_ID[p.id].name} have={lootOwned(inventory, p.id)} need={p.count * q} />)}
           <Mat art={<CoinGlyph size={30} />} name="Gold" have={gold} need={d.gold * q} />
           {gemCost > 0 && <Mat art={<GemGlyph size={30} />} name="Gems for the missing ingredients" have={gems} need={gemCost} />}
         </div>
         <div className="rpg-label mt-3 mb-1.5">Quantity</div>
         <QtyStepper value={q} max={maxQty} onChange={setQty} />
-        <button className={`forge-btn ${missing ? 'off' : 'on'}`} disabled={!!missing} title={missing || undefined} onClick={() => { const id = sel, n = q; setCine({ preview: samples[id], run: () => { const done = brew(id, n); return { success: done > 0, item: samples[id], title: done > 0 ? 'Brewing Success!' : 'Brewing Failed', sub: done > 0 ? `${done > 1 ? `${done}x ` : ''}${ELIXIRS[id].name}` : 'Not enough ingredients or gold.' }; } }); }} data-testid="brew-btn">
+        <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe w-full" disabled={!!missing} title={missing || undefined} onClick={() => { const id = sel, n = q; setCine({ preview: samples[id], run: () => { const done = brew(id, n); return { success: done > 0, item: samples[id], title: done > 0 ? 'Brewing Success!' : 'Brewing Failed', sub: done > 0 ? `${done > 1 ? `${done}x ` : ''}${ELIXIRS[id].name}` : 'Not enough ingredients or gold.' }; } }); }} data-testid="brew-btn">
           <FlaskConical size={20} /> {freeBrew ? 'Brew (Free)' : q > 1 ? `Brew x${q}` : 'Brew'}{gemCost > 0 && <span className="ml-2 inline-flex items-center gap-1 text-[.8em]"><GemGlyph size={14} /> {gemCost}</span>}
         </button>
       </div>
       <div>
         <div className="rpg-label mb-2">{inRun ? 'Active this run' : 'Ready for your next run'}</div>
         {active.length === 0
-          ? <div className="rpg-label !text-[.6rem] opacity-70">None yet. Click an elixir in your bag to drink it.</div>
-          : <div className="flex flex-wrap gap-1.5">{active.map((k) => <span key={k} className="brew-chip" ><ItemArt item={samples[k]} size={20} /> {ELIXIRS[k].effect}</span>)}</div>}
-        <div className="rpg-label !text-[.55rem] mt-2 opacity-70">Drink an elixir in town and its buff lasts through your next adventure; drink it during a run and it lasts until that run ends. One of each kind at a time.</div>
+          ? <div className="rpg-label opacity-70">None yet. Click an elixir in your bag to drink it.</div>
+          : <div className="flex flex-wrap gap-1.5">{active.map((k) => <span key={k} className="tag" ><ItemArt item={samples[k]} size={20} /> {ELIXIRS[k].effect}</span>)}</div>}
+        <div className="rpg-label mt-2 opacity-70">Drink an elixir in town and its buff lasts through your next adventure; drink it during a run and it lasts until that run ends. One of each kind at a time.</div>
       </div>
       {cine && <ForgeCinematic item={cine.preview} run={cine.run} heading="Brewing Result" noLevel onDone={() => setCine(null)} />}
     </div>
@@ -79,9 +79,9 @@ export const BrewerTab: React.FC = () => {
 };
 
 const Mat: React.FC<{ art: React.ReactNode; name: string; have: number; need: number }> = ({ art, name, have, need }) => (
-  <div className={`ws-mat ${have >= need ? 'ok' : 'no'}`}>
-    <span className="ws-mat-art">{art}</span>
-    <span className="ws-mat-n">{name}</span>
+  <div className={`mat ${have >= need ? 'ok' : 'no'}`}>
+    <span className="mat-art">{art}</span>
+    <span className="mat-n">{name}</span>
     <b>{have.toLocaleString()} / {need.toLocaleString()}</b>
   </div>
 );

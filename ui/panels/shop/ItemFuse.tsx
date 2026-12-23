@@ -26,10 +26,10 @@ export const FuseResults: React.FC<{ rs: FuseResult[]; testid: string }> = ({ rs
   const won = rs.filter((r) => r.ok).length;
   return (
     <div className="rpg-frame p-2 flex flex-col gap-2" data-testid={testid}>
-      <div className="text-[.85rem]" style={{ color: won ? '#ffd24a' : '#c8c0b0' }}>{rs.length === 1 ? (won ? 'Success! ' : 'The fusion failed. ') : `${won} of ${rs.length} fusions succeeded`}{rs.length === 1 && <b style={{ color: RARITY_COLOR[rs[0].item.rarity] }}>{rs[0].item.name}</b>}</div>
+      <div className="small" style={{ color: won ? 'var(--gold-light)' : 'var(--soft)' }}>{rs.length === 1 ? (won ? 'Success! ' : 'The fusion failed. ') : `${won} of ${rs.length} fusions succeeded`}{rs.length === 1 && <b style={{ color: RARITY_COLOR[rs[0].item.rarity] }}>{rs[0].item.name}</b>}</div>
       <div className="slot-grid">
         {rs.slice(0, FUSE_BATCH).map((r, i) => (
-          <div key={i} style={{ opacity: r.ok ? 1 : 0.6, outline: r.ok ? '2px solid #ffd24a' : 'none', borderRadius: 6 }}><ItemSlot item={r.item} fluid size="100%" iconSize="78%" tooltip="none" /></div>
+          <div key={i} style={{ opacity: r.ok ? 1 : 0.6, boxShadow: r.ok ? '0 0 0 3px var(--sun)' : 'none', borderRadius: 'var(--r-slot)' }}><ItemSlot item={r.item} fluid size="100%" iconSize="78%" tooltip="none" /></div>
         ))}
       </div>
       {rs.length > FUSE_BATCH && <div className="rpg-label">+{rs.length - FUSE_BATCH} more</div>}
@@ -84,7 +84,7 @@ export const ItemFuse: React.FC = () => {
   const goMany = () => { const ss = sets(); if (ss.length < 2) return; setSel([]); play(picked[0], () => { const rs: FuseResult[] = []; for (const ids of ss) { const r = fuseItems(ids); if (r) rs.push(r); } return rs; }); };
   return (
     <div className="flex flex-col gap-3" data-testid="item-fuse">
-      <div className="rpg-parchment p-3 text-[.8rem] leading-snug">
+      <div className="note">
         Fuse {FUSE_COUNT} pieces of gear of the same tier and the same type (5 weapons, 5 boots...) for a chance at one of the next tier. A failed
         fusion still leaves you one of the same tier. Equipped gear is never used.
       </div>
@@ -95,14 +95,14 @@ export const ItemFuse: React.FC = () => {
         ))}
       </div>
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[.8rem]">
+        <div className="small">
           {tier && up ? <>A chance at a <b style={{ color: RARITY_COLOR[up] }}>{cap(up)}</b> {kind?.toLowerCase()}</>
             : <span className="rpg-label">Pick {FUSE_COUNT} pieces of one tier and one type from your bag below</span>}
         </div>
         <div className="flex gap-2">
-          <button className="rpg-btn bevel pe px-3 py-1.5" disabled={!groups().length} onClick={auto} data-testid="ifuse-auto">Auto Fill</button>
-          <button className="rpg-btn bevel pe px-4 py-1.5" disabled={picked.length !== FUSE_COUNT} onClick={go} data-testid="ifuse-go">Fuse</button>
-          {nSets >= 2 && <button className="rpg-btn bevel pe px-3 py-1.5" onClick={goMany} data-testid="ifuse-many" title={`Fuse ${nSets} sets of ${FUSE_COUNT} at once`}>Fuse x{nSets}</button>}
+          <button className="rpg-btn rpg-btn-sm pe" disabled={!groups().length} onClick={auto} data-testid="ifuse-auto">Auto Fill</button>
+          <button className="rpg-btn rpg-btn-sm pe" disabled={picked.length !== FUSE_COUNT} onClick={go} data-testid="ifuse-go">Fuse</button>
+          {nSets >= 2 && <button className="rpg-btn rpg-btn-sm pe" onClick={goMany} data-testid="ifuse-many" title={`Fuse ${nSets} sets of ${FUSE_COUNT} at once`}>Fuse x{nSets}</button>}
         </div>
       </div>
       <FuseResults rs={last} testid="ifuse-result" />

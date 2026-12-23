@@ -1,5 +1,4 @@
-// Centred event-style summon window (Korean MMO look): banner list on the left, big banner art + rates +
-// summon buttons on the right. Replaces the side panel for the SUMMON shop tab.
+// Centred summon window on the shared shell: banner list on the left, banner art + rates + summon buttons on the right. Replaces the side panel for the SUMMON shop tab.
 import { GRADE_DROP_ODDS } from '../../grade';
 import React, { useMemo, useState } from 'react';
 import { summonPool } from '../../summonPool';
@@ -8,7 +7,7 @@ import { crystalItem } from '../../crystals';
 import { ITEMS_POOL, PETS_POOL } from '../../constants';
 import { isGear } from '../lib/game';
 import { motion } from 'framer-motion';
-import { Sparkles, X, Cog, Gem, Info } from '../components/GoldIcons';
+import { Sparkles, Cog, Info } from '../components/GoldIcons';
 import { TechGrid } from './shop/Tech';
 import { ItemSlot } from '../components/ItemSlot';
 import { GEM_OFFERS, buyGemOffer } from '../../gemShop';
@@ -19,6 +18,7 @@ import { GemGlyph } from '../components/SkillIcons';
 import { RARITIES } from '../lib/game';
 import { RARITY_LIGHT } from '../theme';
 import { CloseX } from '../components/CloseX';
+import { PanelHead, CurrencyPill } from '../components/Frame';
 
 const BANNERS = [
   { id: 'GEM', name: 'Gem Altar', sub: 'Premium odds · gems', tone: '#e9b949',
@@ -56,35 +56,31 @@ export const SummonWindow: React.FC = () => {
   const Cur = ({ size }: { size: number }) => (gem ? <GemGlyph size={size} /> : <Hexagon size={size} color="#c9a8ff" />);
   const go = (n: 1 | 10) => { if (!altar) return; const r = summon(n, tab); if (r && r.length) setResults(r, tab); };
   return (
-    <div className="absolute inset-0 grid place-items-center pe sw-backdrop" style={{ zIndex: 45 }} onClick={close} data-testid="summon-window">
-      <motion.div className={`sw-win ${gem ? 'gold' : 'purple'}`} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
+    <div className="win-shade pe" style={{ zIndex: 45 }} onClick={close} data-testid="summon-window">
+      <motion.div className="rpg-panel win sw-win" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
+        <PanelHead title="Summon" icon={<Sparkles size={30} />} onClose={close}
+          right={<><CurrencyPill icon={<GemGlyph size={18} />} value={gems.toLocaleString()} /><CurrencyPill icon={<Hexagon size={16} color="#d9c4ff" />} value={shards.toLocaleString()} /></>} />
+        <div className="sw-body">
         <div className="sw-side">
-          <div className="sw-side-head"><Sparkles size={18} /> Summon</div>
           {BANNERS.map((b) => (
-            <button key={b.id} className={`sw-tab ${tab === b.id ? 'on' : ''}`} onClick={() => setTab(b.id)} style={{ ['--tc' as any]: b.tone }} data-testid={`altar-${b.id}`}>
-              <b>{b.name}</b><small>{b.sub}</small>
+            <button key={b.id} className={`row pe sw-tab ${tab === b.id ? 'is-sel' : ''}`} onClick={() => setTab(b.id)} data-testid={`altar-${b.id}`}>
+              <span className="row-main"><span className="row-name">{b.name}</span><span className="row-sub">{b.sub}</span></span>
             </button>
           ))}
-          <div className="sw-wallet">
-            <span><GemGlyph size={14} /> {gems.toLocaleString()} gems</span>
-            <span><Hexagon size={13} color="#c9a8ff" /> {shards.toLocaleString()} Aether Crystals</span>
-          </div>
         </div>
         <div className="sw-main">
-          <CloseX onClick={close} />
           {tab === 'SHOP' && <><div className="sw-art-strip" style={{ backgroundImage: `url(${bannerUrl('SHOP')})` }}><b>Gem Shop</b><em>Supplies, cores and shards for gems</em></div><GemShopTab /></>}
           {tab === 'TECH' && <div className="sw-tech"><div className="sw-art-strip" style={{ backgroundImage: `url(${bannerUrl('TECH')})` }}><b><Cog size={18} /> Tech House</b><em>Permanent upgrades for every hero and every run</em></div><TechGrid /></div>}
           {altar && (<>
           <div className="sw-banner art" style={{ backgroundImage: `url(${bannerUrl(tab)})` }}>
             <div className="sw-title">{B.title}</div>
             <div className="sw-subt">{B.blurb}</div>
-            <div className="sw-gems"><Cur size={18} /> {have.toLocaleString()}</div>
           </div>
           {rewardsOpen && (
             <div className="sw-pop" onClick={() => setRewardsOpen(false)} data-testid="summon-rewards">
-              <div className="sw-pop-box sw-pop-wide" onClick={(e) => e.stopPropagation()}>
+              <div className="rpg-panel sw-pop-box sw-pop-wide" onClick={(e) => e.stopPropagation()}>
                 <div className="sw-pop-h">Possible rewards · {hero.charAt(0) + hero.slice(1).toLowerCase()}<CloseX onClick={() => setRewardsOpen(false)} /></div>
-                <div className="text-[.78rem] muted" style={{ margin: '-.3rem 0 .2rem' }}>Every gear piece rolls its grade when you get it: Low {Math.round(GRADE_DROP_ODDS.low * 100)}% · Mid {Math.round((1 - GRADE_DROP_ODDS.low - GRADE_DROP_ODDS.high) * 100)}% · High {Math.round(GRADE_DROP_ODDS.high * 100)}%.</div>
+                <div className="small soft" style={{ margin: '-.3rem 0 .2rem' }}>Every gear piece rolls its grade when you get it: Low {Math.round(GRADE_DROP_ODDS.low * 100)}% · Mid {Math.round((1 - GRADE_DROP_ODDS.low - GRADE_DROP_ODDS.high) * 100)}% · High {Math.round(GRADE_DROP_ODDS.high * 100)}%.</div>
                 <div className="sw-preview rpg-scroll" data-testid="summon-preview">
                   {gem && (   /* (owner) the Gem Altar gives Aether Crystals (1-5) or 3-6 potions instead of shards */
                     <div className="sw-tier" style={{ ['--rc' as any]: '#b98cff' }}>
@@ -112,10 +108,10 @@ export const SummonWindow: React.FC = () => {
           )}
           {ratesOpen && (
             <div className="sw-pop" onClick={() => setRatesOpen(false)} data-testid="summon-rates">
-              <div className="sw-pop-box" onClick={(e) => e.stopPropagation()}>
+              <div className="rpg-panel sw-pop-box" onClick={(e) => e.stopPropagation()}>
                 <div className="sw-pop-h">Summon rates · {B.name}<CloseX onClick={() => setRatesOpen(false)} /></div>
           <div className="sw-rates">
-            {RARITIES.map((r) => (
+            {RARITIES.filter((r) => RATE_NAME[r]).map((r) => (
               <div key={r} className="sw-rate" style={{ ['--rc' as any]: RARITY_LIGHT[r] }}>
                 <span className="rpg-gem" data-rarity={r} />
                 <span className="n">{RATE_NAME[r]}{r === 'COMMON' ? ' (counts as Rare)' : ''}</span>
@@ -139,17 +135,18 @@ export const SummonWindow: React.FC = () => {
             </div>
           )}
           <div className="sw-foot">
-            <button className="sw-rates-btn pe" onClick={() => setRatesOpen(true)} data-testid="summon-rates-btn"><Info size={14} /> Rates</button>
-            <button className="sw-rates-btn pe" onClick={() => setRewardsOpen(true)} data-testid="summon-rewards-btn"><Sparkles size={14} /> View possible rewards</button>
+            <button className="rpg-btn rpg-btn-sm pe" onClick={() => setRatesOpen(true)} data-testid="summon-rates-btn"><Info size={14} /> Rates</button>
+            <button className="rpg-btn rpg-btn-sm pe" onClick={() => setRewardsOpen(true)} data-testid="summon-rewards-btn"><Sparkles size={14} /> View possible rewards</button>
             <span className="sw-note">{gem ? `10x saves ${SUMMON_COST_1 * 10 - c10} gems` : `10x saves ${c1 * 10 - c10} crystals · mine them, win them on adventures and from bosses`}</span>
-            <button className="sw-btn" disabled={have < c1} onClick={() => go(1)} data-testid="summon-1">
+            <button className="rpg-btn rpg-btn-lg pe sw-btn" disabled={have < c1} onClick={() => go(1)} data-testid="summon-1">
               Summon x1 <span>{free1 ? 'FREE' : <><Cur size={14} />{c1}</>}</span>
             </button>
-            <button className="sw-btn gold" disabled={have < c10} onClick={() => go(10)} data-testid="summon-10">
+            <button className="rpg-btn rpg-btn-lg rpg-btn-primary pe sw-btn" disabled={have < c10} onClick={() => go(10)} data-testid="summon-10">
               Summon x10 <span><Cur size={14} />{c10}</span>
             </button>
           </div>
           </>)}
+        </div>
         </div>
       </motion.div>
     </div>
@@ -166,10 +163,9 @@ const GemShopTab: React.FC = () => {
   ];
   return (
     <div className="sw-shop rpg-scroll" data-testid="gem-shop">
-      <div className="sw-pane-h"><Gem size={18} /> Gem Shop <em>Spend gems on supplies and shard bundles</em></div>
-      {groups.map(([title, list]) => (
+            {groups.map(([title, list]) => (
         <div key={title} className="mb-3">
-          <div className="rpg-label mb-2">{title}</div>
+          <div className="sec mb-2">{title}</div>
           <div className="slot-grid priced">
             {list.map((o) => (
               <ItemSlot key={o.key} item={o.item} fluid size="100%" iconSize="78%" tooltip="buy" compare={false} price={o.gems} gemPrice cantAfford={gems < o.gems}

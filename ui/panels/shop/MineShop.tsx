@@ -35,10 +35,10 @@ export const MineShopTab: React.FC = () => {
   const deepLocked = level < UNLOCK_LV.CAVE;
 
   const offer = (n: number, price: number, title: string, body: string, id: string) => (
-    <div className="brew-card">
-      <div className="brew-name"><FlaskConical size={16} /> {title}</div>
-      <div className="brew-fx">{body}</div>
-      <button className="forge-btn on mt-3" disabled={full || gold < price} data-testid={id}
+    <div className="card">
+      <div className="card-name"><FlaskConical size={16} /> {title}</div>
+      <div className="card-fx">{body}</div>
+      <button className="rpg-btn rpg-btn-primary pe w-full mt-3" disabled={full || gold < price} data-testid={id}
         onClick={() => ask({ title: `Buy ${title}?`, body: `${body} (${price.toLocaleString()} G)`, confirmLabel: 'Buy', onConfirm: () => { buyFlasks(n, price); } })}>
         <FlaskConical size={18} /> {full ? `Carrying the most you can (${MAX_SPARE})` : gold < price ? `${price.toLocaleString()} G (not enough gold)` : `Buy · ${price.toLocaleString()} G`}
       </button>
@@ -49,7 +49,7 @@ export const MineShopTab: React.FC = () => {
     <div className="flex flex-col gap-4" data-testid="mine-shop">
       <div>
         <div className="rpg-label mb-2">Lantern oil</div>
-        <div className="muted text-[.78rem] mb-2">
+        <div className="small soft mb-2">
           Prices are set for Lv {UNLOCK_LV.CAVE} and rise 4% for every hero level above it. Spare flasks ride in your pack. Below Floor 1, the moment your lantern runs dry one pours itself in: +{SPARE_FLASK_OIL} s of light instead of a cave-in.
           {' '}You carry <b style={{ color: '#ffb84a' }} data-testid="mine-flasks">{have}</b> / {MAX_SPARE}.
           {deepLocked && <> The deep floors open at Lv {UNLOCK_LV.CAVE}.</>}
@@ -58,20 +58,20 @@ export const MineShopTab: React.FC = () => {
           {offer(1, flaskPrice(level), 'Lantern Oil Flask', `One sealed flask: +${SPARE_FLASK_OIL} s of lantern light on a deep trip.`, 'buy-flask')}
           {offer(KIT_FLASKS, kitPrice(level), 'Miner\'s Kit', `${KIT_FLASKS} oil flasks, bundled for less (save ${(flaskPrice(level) * KIT_FLASKS - kitPrice(level)).toLocaleString()} G).`, 'buy-kit')}
         </div>
-        <div className="rpg-label !text-[.55rem] mt-1.5 opacity-70">Bigger lanterns and refills: Grit's bench, inside the cave.</div>
+        <div className="rpg-label mt-1.5 opacity-70">Bigger lanterns and refills: Grit's bench, inside the cave.</div>
       </div>
       <div>
         <div className="rpg-label mb-2">Pickaxe</div>
-        <div className="brew-card">
-          <div className="brew-name"><Pickaxe size={16} /> <span style={{ color: RARITY_TEXT[pick.tier] }} data-testid="pick-name">{pick.name}</span> <span className="muted text-[.65rem]">({tierName(pick.tier)} tier)</span></div>
-          <div className="brew-fx">{pick.desc}</div>
-          <div className="muted text-[.7rem] mt-1">Equip it as your weapon (I) to mine. Strokes {pick.mul}x · double ore {Math.round(pick.bonus * 100)}%</div>
+        <div className="card">
+          <div className="card-name"><Pickaxe size={16} /> <span style={{ color: RARITY_TEXT[pick.tier] }} data-testid="pick-name">{pick.name}</span> <span className="small soft">({tierName(pick.tier)} tier)</span></div>
+          <div className="card-fx">{pick.desc}</div>
+          <div className="small soft mt-1">Equip it as your weapon (I) to mine. Strokes {pick.mul}x · double ore {Math.round(pick.bonus * 100)}%</div>
           {nextPick ? (
-            <button className="forge-btn on mt-3" disabled={!canPick} data-testid="buy-pickaxe"
+            <button className="rpg-btn rpg-btn-primary pe w-full mt-3" disabled={!canPick} data-testid="buy-pickaxe"
               onClick={() => ask({ title: `Upgrade to the ${nextPick.name}?`, body: `${tierName(nextPick.tier)} tier. ${nextPick.desc} (${toolCostText(nextPick.cost)})`, confirmLabel: 'Upgrade', onConfirm: () => { buyPickaxeTier(); } })}>
               <Pickaxe size={18} /> {`Upgrade to ${nextPick.name} (${tierName(nextPick.tier)}) · ${toolCostText(nextPick.cost)}`}
             </button>
-          ) : <div className="rpg-label !text-[.6rem] mt-2 opacity-80">The finest pickaxe in the land.</div>}
+          ) : <div className="rpg-label mt-2 opacity-80">The finest pickaxe in the land.</div>}
         </div>
       </div>
       <div>
@@ -83,8 +83,8 @@ export const MineShopTab: React.FC = () => {
                 onClick={() => ask({ title: `Sell ${it.name}?`, body: `${(it.quantity || 1)} x ${minePrice(it).toLocaleString()} G (anything an active quest still needs is kept).`, confirmLabel: 'Sell', onConfirm: () => { sellMineGoods(it); } })} />
             ))}
           </ShopGrid>
-        ) : <div className="muted text-[.78rem]">No ore or crystals in your bag. Mine the veins around the camp and inside the Crystal Cave.</div>}
-        <Button className="w-full mt-2" variant="green" disabled={count === 0} data-testid="sell-all-ore"
+        ) : <div className="small soft">No ore or crystals in your bag. Mine the veins around the camp and inside the Crystal Cave.</div>}
+        <Button className="w-full mt-2"  disabled={count === 0} data-testid="sell-all-ore"
           onClick={() => ask({ title: 'Sell all ore & crystals?', body: `${count} pieces for about ${value.toLocaleString()} G. Anything your quests still need stays in your bag.`, confirmLabel: 'Sell all', onConfirm: () => { sellMineGoods(); } })}>
           <Pickaxe size={16} /> Sell all ore &amp; crystals · {count} · {value.toLocaleString()} G
         </Button>

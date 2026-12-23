@@ -25,18 +25,18 @@ import { BulkSellPopup } from './shop/BulkSell';
 const SELL_TABS: ShopTab[] = ['SUPPLIES', 'PETS', 'ARMORY', 'MERCHANT', 'BREWER', 'FISH', 'MINE'];
 
 const TABS: { id: ShopTab; label: string; icon: React.ReactNode; title: string }[] = [
-  { id: 'SUPPLIES', label: 'Supplies', icon: <ShoppingBag size={24} />, title: 'Potion Shop' },
-  { id: 'PETS', label: 'Pets', icon: <Ghost size={24} />, title: 'Pet House' },
-  { id: 'SUMMON', label: 'Summon', icon: <Dices size={24} />, title: 'Summoning Shrine' },
-  { id: 'BLACKSMITH', label: 'Smith', icon: <Hammer size={24} />, title: 'Blacksmith' },
-  { id: 'ARMORY', label: 'Armor', icon: <Shield size={24} />, title: 'Armor Shop' },
-  { id: 'SKILLS', label: 'Skills', icon: <BookOpen size={24} />, title: 'Skill Trainer' },
-  { id: 'WAREHOUSE', label: 'Storage', icon: <Warehouse size={24} />, title: 'Warehouse' },
-  { id: 'TECH', label: 'Tech', icon: <Cog size={24} />, title: 'Tech House' },
-  { id: 'BREWER', label: 'Brewer', icon: <FlaskConical size={24} />, title: 'Elixir Brewer' },
-  { id: 'FISH', label: 'Fish', icon: <Fish size={24} />, title: 'Fishmonger' },
-  { id: 'MINE', label: 'Mining', icon: <Pickaxe size={24} />, title: 'Mining Supplies' },
-  { id: 'MERCHANT', label: 'Merchant', icon: <Store size={24} />, title: 'Travelling Merchant' },
+  { id: 'SUPPLIES', label: 'Supplies', icon: <ShoppingBag size={30} />, title: 'Potion Shop' },
+  { id: 'PETS', label: 'Pets', icon: <Ghost size={30} />, title: 'Pet House' },
+  { id: 'SUMMON', label: 'Summon', icon: <Dices size={30} />, title: 'Summoning Shrine' },
+  { id: 'BLACKSMITH', label: 'Smith', icon: <Hammer size={30} />, title: 'Blacksmith' },
+  { id: 'ARMORY', label: 'Armor', icon: <Shield size={30} />, title: 'Armor Shop' },
+  { id: 'SKILLS', label: 'Skills', icon: <BookOpen size={30} />, title: 'Skill Trainer' },
+  { id: 'WAREHOUSE', label: 'Storage', icon: <Warehouse size={30} />, title: 'Warehouse' },
+  { id: 'TECH', label: 'Tech', icon: <Cog size={30} />, title: 'Tech House' },
+  { id: 'BREWER', label: 'Brewer', icon: <FlaskConical size={30} />, title: 'Elixir Brewer' },
+  { id: 'FISH', label: 'Fish', icon: <Fish size={30} />, title: 'Fishmonger' },
+  { id: 'MINE', label: 'Mining', icon: <Pickaxe size={30} />, title: 'Mining Supplies' },
+  { id: 'MERCHANT', label: 'Merchant', icon: <Store size={30} />, title: 'Travelling Merchant' },
 ];
 
 export const ShopPanel: React.FC = () => {
@@ -64,12 +64,12 @@ export const ShopPanel: React.FC = () => {
     <motion.div initial={{ x: '105%' }} animate={{ x: 0 }} exit={{ x: '105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       className="pe side-panel shop-side">
       <Panel className={`win drop-zone ${sellDrop.hot ? 'drop-hot' : ''}`} {...sellDrop.props}>
-        <PanelHead title={cur.title} icon={tab === 'BLACKSMITH' ? <AnvilGlyph size={36} /> : cur.icon} onClose={close}
+        <PanelHead title={cur.title} icon={tab === 'BLACKSMITH' ? <AnvilGlyph size={40} /> : cur.icon} onClose={close}
           right={<div className="flex gap-1.5">
             {tab === 'SUMMON' && <CurrencyPill icon={<GemGlyph size={20} />} value={gems.toLocaleString()} />}
             {tab === 'SKILLS' && <CurrencyPill icon={<Star size={16} className="text-[var(--gold-light)]" />} value={`${sp} SP`} />}
           </div>} />
-        <div className="flex-1 min-h-0 rpg-scroll p-4">
+        <div className="win-body rpg-scroll shop-body">
           {tab === 'SUPPLIES' && <SuppliesTab />}
           {tab === 'PETS' && <PetsTab />}
           {tab === 'SUMMON' && <SummonTab />}

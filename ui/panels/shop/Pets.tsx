@@ -4,6 +4,7 @@ import { PETS_POOL } from '../../../constants';
 import { useGameStore, shopPrice, firstPetFree } from '../../../store';
 import { ItemSlot } from '../../components/ItemSlot';
 import { ShopGrid } from '../../components/ShopGrid';
+import { Tabs } from '../../components/Tabs';
 import { ItemArt } from '../../components/ItemArt';
 import { PetCare } from './PetCare';
 import { CutePaw } from '../../components/CuteIcons';
@@ -28,9 +29,9 @@ const PetBadges: React.FC<{ name: string }> = ({ name }) => {
     <div className="flex flex-wrap gap-1 mt-1" data-testid="pet-badges">
       <span className="rpg-badge" style={on(pr.attacks)}>{pr.attacks ? `Attacks (${pr.attackMode === 'ranged' ? 'ranged' : 'melee'})` : 'No attack'}</span>
       <span className="rpg-badge" style={on(pr.fetches)}>{pr.fetches ? `Fetches (${pr.fetchSpeed >= 25 ? 'fast' : pr.fetchSpeed <= 9 ? 'slow' : 'medium'})` : 'No fetch'}</span>
-      <span className="rpg-badge" style={{ color: 'var(--text-dim)' }}>Size x{pr.size.toFixed(2)}</span>
+      <span className="rpg-badge" style={{ color: 'var(--soft)' }}>Size x{pr.size.toFixed(2)}</span>
       {pr.heals && <span className="rpg-badge" style={on(true)}>Heals</span>}
-      <span className="rpg-badge" style={{ color: 'var(--text-dim)' }}>{speed} mover</span>
+      <span className="rpg-badge" style={{ color: 'var(--soft)' }}>{speed} mover</span>
     </div>
   );
 };
@@ -50,9 +51,7 @@ export const PetsTab: React.FC = () => {
   const p = SHOP_PETS.find((x) => x.id === selId) ?? SHOP_PETS[0];
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-3 gap-2">
-        {(['SHOP', 'CARE', 'FUSE', 'ASCEND'] as const).map((t) => <button key={t} className={`rpg-subtab bevel pe ${tab === t ? 'is-active' : ''}`} onClick={() => setTab(t)} data-testid={`pets-${t.toLowerCase()}`}>{t === 'SHOP' ? 'Shop' : t === 'CARE' ? 'Pet Care' : t === 'FUSE' ? 'Fuse' : 'Ascend'}</button>)}
-      </div>
+      <Tabs<typeof tab> className="shop-tabbar" value={tab} onChange={setTab} items={([['SHOP', 'Shop'], ['CARE', 'Care'], ['FUSE', 'Fuse'], ['ASCEND', 'Ascend']] as [typeof tab, string][]).map(([id, l]) => ({ id, label: l, testid: `pets-${id.toLowerCase()}` }))} />
       <button className="rpg-btn rpg-btn-sm pe relative self-start" data-testid="open-pet-collection" onClick={() => { useUiStore.getState().openCollection(true); }}>
         <CutePaw size={14} /> Pet Collection{colDot && <i className="red-dot" />}
       </button>

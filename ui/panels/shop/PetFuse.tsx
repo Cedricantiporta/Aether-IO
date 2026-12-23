@@ -52,7 +52,7 @@ export const PetFuse: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3" data-testid="pet-fuse">
-      <div className="rpg-parchment p-3 text-[.8rem] leading-snug">
+      <div className="note">
         Offer {FUSE_COUNT} pets of the same tier for a chance at one pet of the next tier. The higher the tier, the lower the
         chance; a failed fusion still leaves you one pet of the same tier. (Your equipped pet is never used.)
       </div>
@@ -65,13 +65,13 @@ export const PetFuse: React.FC = () => {
         </div>
       </div>
       <div className="flex items-center justify-between gap-2">
-        <div className="text-[.8rem]">
+        <div className="small">
           {tier && up ? <>A chance at a <b style={{ color: RARITY_COLOR[up] }}>{up.charAt(0) + up.slice(1).toLowerCase()}</b> pet</>
             : <span className="rpg-label">Pick {FUSE_COUNT} pets of one tier from your bag below</span>}
         </div>
-        <button className="rpg-btn bevel pe px-4 py-1.5" disabled={picked.length !== FUSE_COUNT} onClick={go} data-testid="fuse-go">Fuse</button>
-        {nSets >= 2 && <button className="rpg-btn bevel pe px-3 py-1.5" onClick={goMany} data-testid="fuse-many" title={`Fuse ${nSets} sets of ${FUSE_COUNT} at once`}>Fuse x{nSets}</button>}
-        <button className="rpg-btn bevel pe px-4 py-1.5" disabled={!canAuto} onClick={autoFuse} data-testid="fuse-auto" title="Put 5 same-tier pets in the slots, lowest tier first (pets above Lv 1 are kept)">Auto fill</button>
+        <button className="rpg-btn rpg-btn-sm pe" disabled={picked.length !== FUSE_COUNT} onClick={go} data-testid="fuse-go">Fuse</button>
+        {nSets >= 2 && <button className="rpg-btn rpg-btn-sm pe" onClick={goMany} data-testid="fuse-many" title={`Fuse ${nSets} sets of ${FUSE_COUNT} at once`}>Fuse x{nSets}</button>}
+        <button className="rpg-btn rpg-btn-sm pe" disabled={!canAuto} onClick={autoFuse} data-testid="fuse-auto" title="Put 5 same-tier pets in the slots, lowest tier first (pets above Lv 1 are kept)">Auto fill</button>
       </div>
       <FuseResults rs={last} testid="fuse-result" />
       <div className="rpg-label">Pets in your bag</div>
@@ -100,14 +100,14 @@ export const PetAscend: React.FC = () => {
   return (
     <div className="flex flex-col gap-2" data-testid="pet-ascend">
       <div className="rpg-label">Ascend</div>
-      <div className="rpg-parchment p-3 text-[.8rem] leading-snug">Own two of the same pet? Pick the one to keep, then a duplicate from your bag to sacrifice: the keeper gains a gold star (+10% pet power, up to {PET_MAX_STARS}).</div>
+      <div className="note">Own two of the same pet? Pick the one to keep, then a duplicate from your bag to sacrifice: the keeper gains a gold star (+10% pet power, up to {PET_MAX_STARS}).</div>
       {keepers.length ? (<>
-        <div className="text-[.75rem] muted">1. Pet to keep (equipped pet included)</div>
+        <div className="small soft">1. Pet to keep (equipped pet included)</div>
         <div className="slot-grid">{keepers.map((k) => <ItemSlot key={k.id} item={k} fluid size="100%" iconSize="78%" tooltip="none" selected={k.id === keepId} onClick={() => { setKeep(k.id); setSac(''); }} />)}</div>
         {keep && (<>
-          <div className="text-[.75rem] muted">2. Duplicate to sacrifice (it is consumed)</div>
+          <div className="small soft">2. Duplicate to sacrifice (it is consumed)</div>
           <div className="slot-grid">{dupes.map((d) => <ItemSlot key={d.id} item={d} fluid size="100%" iconSize="78%" tooltip="none" selected={d.id === sacId} onClick={() => setSac(d.id)} />)}</div>
-          <button className="rpg-btn bevel pe px-4 py-2 self-center" disabled={!sacId} data-testid="pet-ascend-go" onClick={() => { const kid = keep.id, sid = sacId, k = keep; setKeep(''); setSac(''); setCine({ preview: k, run: () => { const ok = ascendPet(kid, sid); return { success: ok, item: k, title: ok ? 'Ascended!' : 'Ascension Failed', sub: ok ? `${k.name} gained a gold star` : undefined }; } }); }}>Ascend {keep.name} ★</button>
+          <button className="rpg-btn rpg-btn-sm pe self-center" disabled={!sacId} data-testid="pet-ascend-go" onClick={() => { const kid = keep.id, sid = sacId, k = keep; setKeep(''); setSac(''); setCine({ preview: k, run: () => { const ok = ascendPet(kid, sid); return { success: ok, item: k, title: ok ? 'Ascended!' : 'Ascension Failed', sub: ok ? `${k.name} gained a gold star` : undefined }; } }); }}>Ascend {keep.name} ★</button>
         </>)}
       </>) : <div className="rpg-label">No duplicates to ascend (a pet below 5 stars plus a same-name copy in your bag).</div>}
       {cine && <ForgeCinematic item={cine.preview} run={cine.run} heading="Ascension Result" noLevel onDone={() => setCine(null)} />}

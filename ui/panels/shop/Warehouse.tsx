@@ -28,7 +28,7 @@ export const WarehouseTab: React.FC = () => {
   const drop = useDrop((d) => d.from === 'BAG', (d) => deposit(d.item.id));
   return (
     <div className="flex flex-col gap-3" data-testid="warehouse-tab">
-      <div className="text-[.72rem] leading-snug" style={{ color: 'var(--text-dim)' }}>Click or drag items between your bag and the warehouse.</div>
+      <div className="small leading-snug" style={{ color: 'var(--soft)' }}>Click or drag items between your bag and the warehouse.</div>
       <div className={`wh-grid slot-grid drop-zone ${drop.hot ? 'drop-hot' : ''}`} data-testid="wh-store" {...drop.props}>
         {shown.map((it, i) => (
           <DropCell key={`${it.id}-${i}`} accept={(d) => d.from === 'WAREHOUSE' && d.item.id !== it.id} onDrop={(d) => reorderItems('warehouse', reorder(wh, d.item.id, it.id))}>
@@ -43,20 +43,20 @@ export const WarehouseTab: React.FC = () => {
       </div>
       {/* bottom bar (owner: compact controls at the bottom): storage tools, then stored gold + deposit / withdraw (popup with Max) */}
       <div className="wh-bottom">
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="rpg-label !text-[.72rem]" title="Shared by all your characters">Shared storage <span className="rpg-num text-white ml-1">{wh.length}/{cap}</span></div>
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="rpg-label" title="Shared by all your characters">Shared storage <span className="rpg-num text-white ml-1">{wh.length}/{cap}</span></div>
           <div className="flex gap-1.5">
-            <input className="wh-search pe" placeholder="Search…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-            <button className="wh-btn pe" disabled={wh.length < 2} onClick={() => { const n = (sortIdx + 1) % SORTS.length; setSortIdx(n); reorderItems('warehouse', sortedItems(wh, SORTS[n], calculateItemCP)); }}
+            <input className="field pe" placeholder="Search…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <button className="rpg-btn rpg-btn-sm pe" disabled={wh.length < 2} onClick={() => { const n = (sortIdx + 1) % SORTS.length; setSortIdx(n); reorderItems('warehouse', sortedItems(wh, SORTS[n], calculateItemCP)); }}
                 title={`Sort by ${SORTS[(sortIdx + 1) % SORTS.length].toLowerCase()}`}>Sort</button>
-            <button className="wh-btn pe" disabled={!inv.some(isLoot)} onClick={() => inv.filter(isLoot).forEach((i) => deposit(i.id))} data-testid="wh-deposit-loot">Store all loot</button>
+            <button className="rpg-btn rpg-btn-sm pe" disabled={!inv.some(isLoot)} onClick={() => inv.filter(isLoot).forEach((i) => deposit(i.id))} data-testid="wh-deposit-loot">Store all loot</button>
           </div>
         </div>
       <div className="wh-goldbar" data-testid="wh-gold">
-        <span className="flex items-center gap-1.5"><CoinGlyph size={18} /><span className="rpg-label !text-[.62rem]">Stored</span><span className="rpg-num text-white text-[.95rem]">{whGold.toLocaleString()}</span></span>
+        <span className="flex items-center gap-1.5"><CoinGlyph size={18} /><span className="rpg-label">Stored</span><span className="rpg-num text-white text-[.95rem]">{whGold.toLocaleString()}</span></span>
         <span className="flex gap-1.5">
-          <button className="wh-btn pe" disabled={!gold} onClick={() => setGm('IN')} data-testid="wh-gold-in">Deposit</button>
-          <button className="wh-btn pe" disabled={!whGold} onClick={() => setGm('OUT')} data-testid="wh-gold-out">Withdraw</button>
+          <button className="rpg-btn rpg-btn-sm pe" disabled={!gold} onClick={() => setGm('IN')} data-testid="wh-gold-in">Deposit</button>
+          <button className="rpg-btn rpg-btn-sm pe" disabled={!whGold} onClick={() => setGm('OUT')} data-testid="wh-gold-out">Withdraw</button>
         </span>
       </div>
       </div>
@@ -72,14 +72,14 @@ const GoldPopup: React.FC<{ mode: 'IN' | 'OUT'; max: number; onDone: (v: number)
   return (
     <Modal open portal ribbon title={mode === 'IN' ? 'Deposit gold' : 'Withdraw gold'} tone="gold" width="19rem" z={180} onClose={() => onDone(0)} onConfirm={() => onDone(n)}>
       <div className="flex flex-col gap-2.5" data-testid="wh-gold-popup">
-        <div className="text-[.75rem]" style={{ color: 'var(--text-dim)' }}>{mode === 'IN' ? 'In your bag' : 'In the warehouse'}: <b className="rpg-num text-white">{max.toLocaleString()}</b></div>
+        <div className="small" style={{ color: 'var(--soft)' }}>{mode === 'IN' ? 'In your bag' : 'In the warehouse'}: <b className="rpg-num text-white">{max.toLocaleString()}</b></div>
         <div className="flex gap-1.5">
-          <input autoFocus className="wh-search pe flex-1" inputMode="numeric" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') onDone(n); }} data-testid="wh-gold-amt" />
-          <button className="wh-btn pe" onClick={() => setAmt(String(max))} data-testid="wh-gold-max">Max</button>
+          <input autoFocus className="field pe flex-1" inputMode="numeric" placeholder="Amount" value={amt} onChange={(e) => setAmt(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') onDone(n); }} data-testid="wh-gold-amt" />
+          <button className="rpg-btn rpg-btn-sm pe" onClick={() => setAmt(String(max))} data-testid="wh-gold-max">Max</button>
         </div>
         <div className="flex gap-1.5 justify-end">
-          <button className="wh-btn pe" onClick={() => onDone(0)}>Cancel</button>
-          <button className="wh-btn pe" disabled={n <= 0} onClick={() => onDone(n)} data-testid="wh-gold-ok">{mode === 'IN' ? 'Deposit' : 'Withdraw'}</button>
+          <button className="rpg-btn rpg-btn-sm pe" onClick={() => onDone(0)}>Cancel</button>
+          <button className="rpg-btn rpg-btn-sm pe" disabled={n <= 0} onClick={() => onDone(n)} data-testid="wh-gold-ok">{mode === 'IN' ? 'Deposit' : 'Withdraw'}</button>
         </div>
       </div>
     </Modal>

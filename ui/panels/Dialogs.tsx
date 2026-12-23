@@ -31,8 +31,8 @@ export const SellDialog: React.FC = () => {
           <div className="rpg-title text-lg text-center" style={{ color: RARITY_TEXT[item.rarity] }}>{item.name}{item.level > 1 && isGear(item) && <span className="text-[var(--gold)]"> +{item.level - 1}</span>}</div>
           {isHighValue(item) && <div className="rpg-badge bad"><AlertTriangle size={12} /> High value item</div>}
           {have > 1 && <QtyStepper value={amount} max={have} onChange={setAmount} />}
-          <div className="rpg-frame gold w-full text-center py-2">
-            <div className="rpg-label !text-[.6rem]">Total value</div>
+          <div className="note w-full">
+            <div>Total value</div>
             <div className="rpg-num text-3xl text-[var(--gold-light)] flex items-center justify-center gap-2"><CoinGlyph size={26} />{(sellPrice(item) * amount).toLocaleString()}</div>
           </div>
           <div className="flex gap-3 w-full">
@@ -78,14 +78,14 @@ export const BuyDialog: React.FC = () => {
             <ItemSlot item={item} size="4.6rem" iconSize={34} tooltip="buy" compare={false} />
             <div>
               <div className="rpg-title text-lg" style={{ color: RARITY_TEXT[item.rarity] }}>{item.name}</div>
-              <div className="text-xs text-[var(--text-dim)] max-w-[12rem]">{item.description}</div>
+              <div className="small text-[var(--soft)] max-w-[12rem]">{item.description}</div>
               <div className="rpg-num text-sm text-[var(--gold-light)] mt-1">{unit === 0 ? 'Free' : `${unit.toLocaleString()} ${opts?.gems ? 'gems' : 'G'} each`}</div>
             </div>
           </div>
           <QtyStepper value={a} max={cap} onChange={setAmount} />
-          {pk && <div className="text-xs" style={{ color: carried >= POTION_CAP ? '#f87171' : 'var(--text-dim)' }}>Carrying {carried}/{POTION_CAP}{carried >= POTION_CAP ? ` - ${potionCapMsg(pk)}` : ''}</div>}
-          <div className="rpg-frame gold w-full text-center py-2">
-            <div className="rpg-label !text-[.6rem]">Total cost</div>
+          {pk && <div className="small" style={{ color: carried >= POTION_CAP ? '#f87171' : 'var(--soft)' }}>Carrying {carried}/{POTION_CAP}{carried >= POTION_CAP ? ` - ${potionCapMsg(pk)}` : ''}</div>}
+          <div className="note w-full">
+            <div>Total cost</div>
             <div className="rpg-num text-3xl flex items-center justify-center gap-2" style={{ color: gold >= total ? '#ffe69a' : '#f87171' }}><Coin size={26} />{total.toLocaleString()}</div>
           </div>
           <div className="flex gap-3 w-full">
@@ -176,7 +176,7 @@ export const SummonReveal: React.FC = () => {
       )}
       {phase === 'cards' && (
         <div className="flex flex-col items-center gap-5">
-          <div className="k-title" style={{ fontSize: '1.8rem' }}><i /><span>Summoned</span><i /></div>
+          <div className="sm-title">Summoned</div>
           <div key={round} className={`sm-cards ${many ? 'many' : ''}`}>
             {results.map((it, i) => {
               const rk = RARITY_RANK[it.rarity], open = !!flipped[i];

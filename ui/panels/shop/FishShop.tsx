@@ -37,23 +37,23 @@ export const FishShopTab: React.FC = () => {
           <ShopGrid>
             {stacks.map((it) => <ItemSlot key={it.id} item={it} fluid size="100%" iconSize="78%" price={it.price} tooltip="sell" compare={false} onClick={() => setSell(it)} />)}
           </ShopGrid>
-        ) : <div className="muted text-[.78rem]">No fish in your bag yet. Cast a line from the pier or the shore (walk up to the water and press E).</div>}
-        <Button className="w-full mt-2" variant="green" disabled={count === 0} onClick={() => sellAllFish()} data-testid="sell-all-fish">
+        ) : <div className="small soft">No fish in your bag yet. Cast a line from the pier or the shore (walk up to the water and press E).</div>}
+        <Button className="w-full mt-2"  disabled={count === 0} onClick={() => sellAllFish()} data-testid="sell-all-fish">
           Sell all fish · {count} · {value.toLocaleString()} G
         </Button>
       </div>
       <div>
         <div className="rpg-label mb-2">Fishing rod</div>
-        <div className="brew-card">
-          <div className="brew-name"><Fish size={16} /> <span style={{ color: RARITY_TEXT[rod.tier] }}>{rod.name}</span> <span className="muted text-[.65rem]">({rod.tier.charAt(0) + rod.tier.slice(1).toLowerCase()} tier)</span></div>
-          <div className="brew-fx">{rod.desc}</div>
-          <div className="muted text-[.7rem] mt-1">Bite wait {pct(rod.wait)} · reel zone {pct(rod.zone)} · luck {pct(rod.luck)} · {fishCaught()} fish caught</div>
+        <div className="card">
+          <div className="card-name"><Fish size={16} /> <span style={{ color: RARITY_TEXT[rod.tier] }}>{rod.name}</span> <span className="small soft">({rod.tier.charAt(0) + rod.tier.slice(1).toLowerCase()} tier)</span></div>
+          <div className="card-fx">{rod.desc}</div>
+          <div className="small soft mt-1">Bite wait {pct(rod.wait)} · reel zone {pct(rod.zone)} · luck {pct(rod.luck)} · {fishCaught()} fish caught</div>
           {next ? (
-            <button className="forge-btn on mt-3" disabled={!canPayTool(next.cost)} data-testid="buy-rod" data-have={`${gold}/${gems}/${crystals}`}
+            <button className="rpg-btn rpg-btn-primary pe w-full mt-3" disabled={!canPayTool(next.cost)} data-testid="buy-rod" data-have={`${gold}/${gems}/${crystals}`}
               onClick={() => ask({ title: `Buy the ${next.name}?`, body: `${next.tier.charAt(0) + next.tier.slice(1).toLowerCase()} tier. ${next.desc} (${toolCostText(next.cost)})`, confirmLabel: 'Buy', onConfirm: () => { buyRod(); } })}>
               <Fish size={18} /> {`Upgrade to ${next.name} (${next.tier.charAt(0) + next.tier.slice(1).toLowerCase()}) · ${toolCostText(next.cost)}`}
             </button>
-          ) : <div className="rpg-label !text-[.6rem] mt-2 opacity-80">The finest rod on the lake.</div>}
+          ) : <div className="rpg-label mt-2 opacity-80">The finest rod on the lake.</div>}
         </div>
       </div>
       <div>
@@ -63,12 +63,12 @@ export const FishShopTab: React.FC = () => {
             <div key={f.id} className="flex items-center gap-2" style={{ fontSize: '.78rem' }}>
               <div style={{ width: '2.2rem', height: '2.2rem' }}><ItemSlot item={f} fluid size="100%" iconSize="80%" tooltip="none" compare={false} qty={1} dim={fishLog(f.id) === 0} /></div>
               <span style={{ color: RARITY_TEXT[f.rarity], flex: 1 }}>{fishLog(f.id) > 0 ? f.name : '???'}</span>
-              <span className="muted">{f.rarity.toLowerCase()}</span>
+              <span className="soft">{f.rarity.toLowerCase()}</span>
               <span className="rpg-num" style={{ minWidth: '4.5rem', textAlign: 'right' }}>{f.price.toLocaleString()} G</span>
             </div>
           ))}
         </div>
-        <div className="rpg-label !text-[.55rem] mt-1.5 opacity-70">The pier end reaches deeper water: rarer fish bite there.</div>
+        <div className="rpg-label mt-1.5 opacity-70">The pier end reaches deeper water: rarer fish bite there.</div>
       </div>
     </div>
   );

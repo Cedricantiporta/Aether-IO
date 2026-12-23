@@ -1,7 +1,7 @@
 import { GearAscend } from './GearAscend';
 import React, { useEffect, useState } from 'react';
 import { useDrop } from '../../lib/dnd';
-import { ChevronsDown, Hammer, Recycle, RefreshCcw, ArrowRight, Hexagon } from '../../components/GoldIcons';
+import { Hammer, Recycle, RefreshCcw, ArrowRight, Hexagon } from '../../components/GoldIcons';
 import { CoinGlyph } from '../../components/SkillIcons';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useGameStore, questFree, makeItemById, calculateItemCP } from '../../../store';
@@ -13,6 +13,7 @@ import { LOOT_BY_ID } from '../../../loot';
 import { Lock } from '../../components/GoldIcons';
 import type { Rarity, PlayerStats, Item } from '../../../types';
 import { Button } from '../../components/Button';
+import { Tabs } from '../../components/Tabs';
 import { ItemSlot } from '../../components/ItemSlot';
 import { AnvilGlyph } from '../../components/ItemArt';
 import { ForgeCinematic, type ForgeOutcome } from '../../components/ForgeCinematic';
@@ -31,29 +32,12 @@ const Empty: React.FC<{ text: string }> = ({ text }) => (
 );
 
 
-const Chain: React.FC<{ d: string }> = ({ d }) => (<g><path d={d} stroke="#050304" strokeWidth="6" strokeDasharray="7 4" fill="none" strokeLinecap="round" /><path d={d} stroke="#7a6a58" strokeWidth="3.4" strokeDasharray="7 4" fill="none" strokeLinecap="round" /></g>);
-const HammerOrn: React.FC<{ r: number; x: number }> = ({ r, x }) => (
-  <g transform={`translate(${x} 46) rotate(${r})`} opacity=".85">
-    <rect x="-3" y="-4" width="6" height="64" rx="2" fill="#4a3426" stroke="#050304" strokeWidth="1.5" />
-    <rect x="-17" y="-18" width="34" height="18" rx="3" fill="#6a6f7c" stroke="#050304" strokeWidth="1.5" /><path d="M-14 -14 H14" stroke="#aab" strokeOpacity=".5" />
-  </g>
-);
-const FreeNote: React.FC = () => <div className="rpg-frame gold w-full p-2 text-[.78rem] text-center" data-testid="forge-free">The smith owes Mira a favour: this upgrade is <b className="text-[var(--good)]">FREE</b> (no gold, no cores, sure success).</div>;
+const FreeNote: React.FC = () => <div className="note w-full" data-testid="forge-free">The smith owes Mira a favour: this upgrade is <b className="text-[var(--good)]">FREE</b> (no gold, no cores, sure success).</div>;
 const ForgeEmpty: React.FC<{ free?: boolean }> = ({ free }) => (
   <div className="forge-empty">
     {free && <FreeNote />}
-    <div className="forge-stage">
-      <svg viewBox="0 0 380 190" aria-hidden className="forge-orn">
-        <Chain d="M40 6 C60 40 90 70 130 100" /><Chain d="M340 6 C320 40 290 70 250 100" /><Chain d="M10 60 C40 80 70 100 110 120" /><Chain d="M370 60 C340 80 310 100 270 120" />
-        <HammerOrn r={-52} x={52} /><HammerOrn r={52} x={328} />
-      </svg>
-      <div className="forge-ring"><div className="forge-orb"><AnvilGlyph size={64} glow /></div></div>
-    </div>
-    <div className="forge-text">Pick a piece of gear<br />below to upgrade</div>
-    <ChevronsDown size={22} className="forge-chev" />
-    <div className="forge-slot">+</div>
-    <button className="forge-btn" disabled>Upgrade</button>
-    <div className="forge-hint">Improve the stats of your equipment.</div>
+    <div className="forge-ring"><AnvilGlyph size={60} glow /></div>
+    <div className="forge-text">Pick a piece of gear below to upgrade</div>
   </div>
 );
 
@@ -78,7 +62,7 @@ const UpgradePicker: React.FC<{ selectedId?: string; onPick: (it: Item) => void 
           <div className="slot-grid" style={{ ['--cell' as any]: '3.4rem' }}>
             {all.map((it) => (
               <ItemSlot key={it.id} item={it} fluid size="100%" iconSize="78%" tooltip="none" compare={false} selected={selectedId === it.id} onClick={() => onPick(it)}>
-                {wornIds.has(it.id) && <i className="absolute top-0 left-0 px-1 rounded-br text-[.55rem] font-bold bg-[var(--good)] text-black" aria-label="Equipped">E</i>}
+                {wornIds.has(it.id) && <i className="slot-eq" aria-label="Equipped">E</i>}
               </ItemSlot>
             ))}
           </div>
@@ -145,16 +129,10 @@ export const Upgrade: React.FC = () => {
     <div className="flex flex-col gap-3"><GearDrop onItem={setSelected}><div className="enc relative" data-testid="upgrade-view">
       <div className="enc-lv">
         <span className="rpg-num">+{item.level - 1}</span>
-        <i className="enc-arrow" aria-hidden><b /><b /><b /></i>
+        <i className="enc-arrow" aria-hidden>➜</i>
         <span className="rpg-num nx">{maxed ? 'MAX' : `+${item.level}`}</span>
       </div>
       <div className="enc-stage">
-        <svg className="enc-orn" viewBox="0 0 360 200" aria-hidden>
-          <path d="M20 100 H118 M242 100 H340" />
-          <path d="M180 18 L262 100 L180 182 L98 100 Z" className="o1" />
-          <path d="M180 32 L248 100 L180 168 L112 100 Z" className="o2" />
-          <path d="M180 4 V18 M180 182 V196 M88 100 l10 -6 v12 Z M272 100 l-10 -6 v12 Z" className="o3" />
-        </svg>
         <div className={`enc-mat ${cores >= coreCost ? '' : 'short'}`} title={`${CORE_NAMES[coreTier]}s`}>
           <Hexagon size={30} />
           <span className="rpg-num">{cores}/{coreCost}</span>
@@ -172,30 +150,30 @@ export const Upgrade: React.FC = () => {
       <div className="enc-stats">
         {keys.map((k) => (
           <div key={k} className="enc-row"><span>{STAT_LABEL[k]}</span>
-            <span className="rpg-num">{fmtItemStat(k, item.stats[k]!)}</span><i aria-hidden>&gt;</i><b className="rpg-num">{fmtItemStat(k, next[k]!)}</b></div>
+            <span className="rpg-num">{fmtItemStat(k, item.stats[k]!)}</span><i aria-hidden>➜</i><b className="rpg-num">{fmtItemStat(k, next[k]!)}</b></div>
         ))}
       </div>
       {free && <FreeNote />}
       {!maxed && !free && <div className="enc-sub" data-testid="upgrade-great">Great Success {Math.round(GREAT_UPGRADE_CHANCE * 100)}%: +2 levels at once</div>}
       {!maxed && !free && (
         <div className="flex gap-2 w-full justify-center flex-wrap" data-testid="upgrade-charms">
-          <button className={`rpg-btn bevel pe px-2 py-1 text-[.72rem] ${fortuneOn ? 'is-active' : ''}`} disabled={fortuneHave < 1 || forging} onClick={() => setUseFortune(!useFortune)} data-testid="charm-fortune" title={`+${Math.round(FORTUNE_BONUS * 100)}% success chance (uses 1)`}>
-            {fortuneOn ? '[x]' : '[ ]'} Fortune Charm +{Math.round(FORTUNE_BONUS * 100)}% · 1/{fortuneHave}
+          <button className={`rpg-btn rpg-btn-sm pe ${fortuneOn ? 'is-active' : ''}`} disabled={fortuneHave < 1 || forging} onClick={() => setUseFortune(!useFortune)} data-testid="charm-fortune" title={`+${Math.round(FORTUNE_BONUS * 100)}% success chance (uses 1)`}>
+            {fortuneOn ? '✓ ' : ''}Fortune Charm +{Math.round(FORTUNE_BONUS * 100)}% · 1/{fortuneHave}
           </button>
           {protectNeed > 0 && (
-            <button className={`rpg-btn bevel pe px-2 py-1 text-[.72rem] ${protectOn ? 'is-active' : ''}`} disabled={protectHave < protectNeed || forging} onClick={() => setUseProtect(!useProtect)} data-testid="charm-protect" title="Stops the item breaking if this upgrade fails (only spent when it saves the item)">
-              {protectOn ? '[x]' : '[ ]'} Protection Charm · {protectNeed}/{protectHave}
+            <button className={`rpg-btn rpg-btn-sm pe ${protectOn ? 'is-active' : ''}`} disabled={protectHave < protectNeed || forging} onClick={() => setUseProtect(!useProtect)} data-testid="charm-protect" title="Stops the item breaking if this upgrade fails (only spent when it saves the item)">
+              {protectOn ? '✓ ' : ''}Protection Charm · {protectNeed}/{protectHave}
             </button>
           )}
         </div>
       )}
       {brk > 0 && !maxed && <div className="enc-warn" data-testid="upgrade-break">Shatter risk: a failed upgrade destroys the item ({Math.round(brk * 100)}% on failure){protectOn ? ' - protected by your charm' : ''}</div>}
-      <button className="enc-btn" disabled={!can} onClick={forge}>
+      <button className="rpg-btn rpg-btn-primary rpg-btn-lg pe enc-btn" disabled={!can} onClick={forge}>
         <span className="enc-btn-t"><Hammer size={18} className={forging ? 'hammer-anim' : ''} /> {maxed ? 'Max level' : forging ? 'Forging...' : 'Upgrade'}</span>
         {!maxed && <span className="enc-btn-c rpg-num" style={{ color: gold >= goldCost ? undefined : '#ffb4a8' }}><CoinGlyph size={14} /> {goldCost.toLocaleString()}</span>}
       </button>
       {!maxed && !free && item.level < 6 && (
-        <button className="rpg-btn bevel pe px-3 py-1.5 self-center" disabled={!canQuick} data-testid="upgrade-quick" title="Keeps upgrading (retrying failed steps) until +5 or you run out of cores / gold" onClick={() => { setQuick(true); setForging(true); }}>Instant upgrade to +5</button>
+        <button className="rpg-btn rpg-btn-sm pe self-center" disabled={!canQuick} data-testid="upgrade-quick" title="Keeps upgrading (retrying failed steps) until +5 or you run out of cores / gold" onClick={() => { setQuick(true); setForging(true); }}>Instant upgrade to +5</button>
       )}
       {forging && <ForgeCinematic item={item} run={quick ? runQuick : runForge} fast={quick} heading={quick ? 'Instant Upgrade' : undefined} onDone={() => { setForging(false); setQuick(false); }} />}
     </div></GearDrop><UpgradePicker selectedId={item.id} onPick={setSelected} /></div>
@@ -234,9 +212,9 @@ export const ShardTab: React.FC = () => {
               <div className="sq-name" style={{ color: RARITY_TEXT[r] }}>{rname(r)}</div>
               <div className="sq-count rpg-num">{materials[r]}</div>
               <div className="sq-btns">
-                {up && <button className="wh-btn pe" disabled={materials[r] < cost} onClick={() => fuseShard(r)} title={`${cost} ${rname(r)} -> 1 ${rname(up)}`}>Fuse {cost}</button>}
-                {up && many(materials[r], cost) >= 2 && <button className="wh-btn pe" onClick={() => fuseShard(r, many(materials[r], cost))} title={`${many(materials[r], cost) * cost} ${rname(r)} -> ${many(materials[r], cost)} ${rname(up)}`}>x{many(materials[r], cost)}</button>}
-                {down && <button className="wh-btn pe" disabled={materials[r] < 1} onClick={() => downgradeMaterials(r)} title={`1 ${rname(r)} -> ${MATERIAL_DOWNGRADE_YIELD} ${rname(down)}`}>Break</button>}
+                {up && <button className="rpg-btn rpg-btn-sm pe" disabled={materials[r] < cost} onClick={() => fuseShard(r)} title={`${cost} ${rname(r)} -> 1 ${rname(up)}`}>Fuse {cost}</button>}
+                {up && many(materials[r], cost) >= 2 && <button className="rpg-btn rpg-btn-sm pe" onClick={() => fuseShard(r, many(materials[r], cost))} title={`${many(materials[r], cost) * cost} ${rname(r)} -> ${many(materials[r], cost)} ${rname(up)}`}>x{many(materials[r], cost)}</button>}
+                {down && <button className="rpg-btn rpg-btn-sm pe" disabled={materials[r] < 1} onClick={() => downgradeMaterials(r)} title={`1 ${rname(r)} -> ${MATERIAL_DOWNGRADE_YIELD} ${rname(down)}`}>Break</button>}
               </div>
             </div>
           );
@@ -251,7 +229,7 @@ export const ShardTab: React.FC = () => {
               <div className="sq-art"><ItemSlot item={it} fluid size="100%" iconSize="72%" tooltip="none" /></div>
               <div className="sq-name" style={{ color: RARITY_TEXT[it.rarity] }}>{CORE_NAMES[t]}</div>
               <div className="sq-count rpg-num">{coreHave(t)}</div>
-              <div className="sq-btns">{t < 1 && <button className="wh-btn pe" disabled={coreHave(t) < CORE_FUSE} onClick={() => fuseCore(t)} data-testid={`core-fuse-${t}`}>Fuse {CORE_FUSE}</button>}{t < 1 && many(coreHave(t), CORE_FUSE) >= 2 && <button className="wh-btn pe" onClick={() => fuseCore(t, many(coreHave(t), CORE_FUSE))} data-testid={`core-fuse-many-${t}`}>x{many(coreHave(t), CORE_FUSE)}</button>}</div>
+              <div className="sq-btns">{t < 1 && <button className="rpg-btn rpg-btn-sm pe" disabled={coreHave(t) < CORE_FUSE} onClick={() => fuseCore(t)} data-testid={`core-fuse-${t}`}>Fuse {CORE_FUSE}</button>}{t < 1 && many(coreHave(t), CORE_FUSE) >= 2 && <button className="rpg-btn rpg-btn-sm pe" onClick={() => fuseCore(t, many(coreHave(t), CORE_FUSE))} data-testid={`core-fuse-many-${t}`}>x{many(coreHave(t), CORE_FUSE)}</button>}</div>
             </div>
           );
         })}
@@ -274,16 +252,14 @@ export const BlacksmithTab: React.FC = () => {
   }, [actionResult, clear]);
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-3 gap-2">
-        {(['UPGRADE', 'CRAFT', 'FUSE', 'SHARDS', 'REFORGE', 'ASCEND'] as const).map((t) => <button key={t} className={`rpg-subtab bevel pe relative ${tab === t ? 'is-active' : ''}`} onClick={() => setTab(t)}>{t}{t === 'CRAFT' && craftDot && <i className="red-dot" data-testid="craft-tab-dot" />}</button>)}
-      </div>
+      <Tabs<typeof tab> className="shop-tabbar" value={tab} onChange={setTab} items={([['UPGRADE', 'Upgrade'], ['CRAFT', 'Craft'], ['FUSE', 'Fuse'], ['SHARDS', 'Shards'], ['REFORGE', 'Reforge'], ['ASCEND', 'Ascend']] as [typeof tab, string][]).map(([id, l]) => ({ id, label: <>{l}{id === 'CRAFT' && craftDot && <i className="red-dot" data-testid="craft-tab-dot" />}</> }))} />
       {tab === 'UPGRADE' && <Upgrade />}
       {tab === 'FUSE' && <ItemFuse />}
       {tab === 'SHARDS' && <ShardTab />}
       {tab === 'REFORGE' && <ReforgeTab />}
       {tab === 'ASCEND' && <GearAscend />}
       {tab === 'CRAFT' && (<>
-        <div className="rpg-frame p-3 text-[.78rem] text-center">The Workshop is open. Pick a recipe on the left, check the materials and forge.</div>
+        <div className="note">The Workshop is open. Pick a recipe on the left, check the materials and forge.</div>
         <Workshop onClose={() => setTab('UPGRADE')} />
       </>)}
     </div>
