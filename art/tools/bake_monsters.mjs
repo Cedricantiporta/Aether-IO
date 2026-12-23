@@ -283,7 +283,10 @@ function bake(key, [file, clipMap, target, boss]) {
     };
     const headOf = (e) => ({ ...xyz(xform(M[e.j], e.p)), size: e.size * Math.hypot(M[e.j][0], M[e.j][1], M[e.j][2]), bone: names[e.j] });
     if (process.env.PIECES) { const W = worldAt(anims[idleName], 0); joints.forEach((j, i) => console.log(names[i], xform(Norm, [W[j][12], W[j][13], W[j][14]]).map((x) => x.toFixed(2)).join(' '))); console.log('eyes', JSON.stringify(eyes.map(headOf))); }
-    boss(shapes(tri), eyes.map(headOf));
+    // the skin (colour `boss.skin`) in the same pose, for extras that must follow the body
+    const posed = (v) => { const a = xform(M[v.j0], v.p), b = xform(M[v.j1], v.p); return a.map((x, i) => x * v.w0 + b[i] * (1 - v.w0)); }, body = [];
+    if (boss.skin) for (let t = 0; t < bodyN; t += 3) if (V[I[t]].color === boss.skin) body.push([posed(V[I[t]]), posed(V[I[t + 1]]), posed(V[I[t + 2]])]);
+    boss(shapes(tri), eyes.map(headOf), body);
     I.splice(bodyN, 0, ...added); bodyN += added.length;
   }
 

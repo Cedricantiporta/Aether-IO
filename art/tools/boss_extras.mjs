@@ -28,24 +28,51 @@ function glare(k, e, side, s, brow) {
   k.limb([x - side * s * 0.75, y + s * 0.06, z + s * 0.16], [x + side * s * 0.85, y + s * 0.74, z - s * 0.12], s * 0.24, s * 0.17, 4, brow, bone);
 }
 
-export function slimeKing(k, eyes) {
-  const gold = 0xf2b62c, gem = 0xd4202a, bone = 0xf1ead0, dark = 0x12240c, maw = 0x1c0608;
-  const head = eyes[0].bone, ex = 0.19, ey = 0.52, ez = Math.max(...eyes.map((e) => e.z));
-  for (const s of [-1, 1]) glare(k, { x: s * ex, y: ey, z: ez - 0.02, bone: head }, s, 0.2, dark);
-  // a wide grin of jagged fangs over a black maw
-  k.limb([-0.34, 0.25, ez - 0.06], [0.34, 0.25, ez - 0.06], 0.085, 0.085, 6, maw, head, 0.5);
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 0.095, z = ez + 0.03 - i * i * 0.008;
-    k.spike([x, 0.33, z], [x * 1.05, 0.2 + (i % 2 ? 0.03 : -0.02), z + 0.05], 0.033, 4, bone, head);
-    if (i < 3) k.spike([x + 0.047, 0.17, z - 0.01], [x + 0.05, 0.27, z + 0.04], 0.027, 4, bone, head);
+/** the skin of the body under a ray: farthest hit along `ax` (2 = front, 1 = top) at the other two coordinates; pulled toward the middle where it misses */
+function skin(body, ax, u, v) {
+  const [a, b] = ax === 2 ? [0, 1] : [0, 2];
+  for (let k = 0; k < 12; k++, u *= 0.93, v = ax === 1 ? v * 0.93 : v) {
+    let best = -Infinity;
+    for (const [p, q, r] of body) {
+      const d = (q[b] - r[b]) * (p[a] - r[a]) + (r[a] - q[a]) * (p[b] - r[b]); if (Math.abs(d) < 1e-9) continue;
+      const w0 = ((q[b] - r[b]) * (u - r[a]) + (r[a] - q[a]) * (v - r[b])) / d, w1 = ((r[b] - p[b]) * (u - r[a]) + (p[a] - r[a]) * (v - r[b])) / d, w2 = 1 - w0 - w1;
+      if (w0 >= 0 && w1 >= 0 && w2 >= 0) best = Math.max(best, w0 * p[ax] + w1 * q[ax] + w2 * r[ax]);
+    }
+    if (best > -Infinity) return best;
   }
-  // the crown: a heavy gold band with tall points, tipped forward so it reads from above
-  const n = 7, cy = 0.86, cz = 0.1, r = 0.27;
-  const at = (i, rr, h) => { const t = (i / n) * Math.PI * 2; return [Math.sin(t) * rr, cy + h - Math.cos(t) * rr * 0.16, cz + Math.cos(t) * rr]; };
+  return 0;
+}
+
+slimeKing.skin = 0x3d5235;
+export function slimeKing(k, eyes, body) {
+  const gold = 0xf2b62c, gem = 0xd4202a, bone = 0xf1ead0, dark = 0x12240c, maw = 0x1c0608, head = eyes[0].bone;
+  const on = (x, y, out = 0) => [x, y, skin(body, 2, x, y) + out];   // a point on the front of the body
+  /** a bar that follows the round body: from (x0, y0) to (x1, y1) */
+  const bar = (x0, y0, x1, y1, out, r0, r1, n, color, squash, seg = 5) => {
+    for (let i = 0; i < seg; i++) {
+      const at = (t) => on(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, out), r = (t) => r0 + (r1 - r0) * t;
+      k.limb(at(i / seg), at((i + 1) / seg), r(i / seg), r((i + 1) / seg), n, color, head, squash);
+    }
+  };
+  for (const s of [-1, 1]) {   // glaring slits under heavy brows, the inner ends low
+    bar(s * 0.07, 0.46, s * 0.3, 0.55, 0.012, 0.042, 0.024, 4, GLOW_EYE, 0.7);
+    bar(s * 0.04, 0.5, s * 0.34, 0.65, 0.022, 0.05, 0.036, 4, dark, 1);
+  }
+  // a wide grin of jagged fangs over a black maw
+  bar(-0.34, 0.29, 0.34, 0.29, 0.0, 0.07, 0.07, 6, maw, 0.9, 10);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.095;
+    k.spike(on(x, 0.345, 0.04), on(x * 1.03, 0.22 + (i % 2 ? 0.03 : -0.02), 0.085), 0.034, 4, bone, head);
+    if (i < 3) k.spike(on(x + 0.047, 0.21, 0.035), on(x + 0.05, 0.31, 0.075), 0.028, 4, bone, head);
+  }
+  // the crown: a heavy gold band seated on the head, with tall points leaning out a little
+  const n = 7, r = 0.2, cz = 0.03; let cy = 0;
+  for (let i = 0; i < n; i++) cy += (skin(body, 1, Math.sin((i / n) * Math.PI * 2) * r, cz + Math.cos((i / n) * Math.PI * 2) * r) + 0.015) / n;
+  const at = (i, rr, h) => { const t = (i / n) * Math.PI * 2; return [Math.sin(t) * rr, cy + h - Math.cos(t) * rr * 0.12, cz + Math.cos(t) * rr]; };
   for (let i = 0; i < n; i++) {
     k.limb(at(i, r, 0), at(i + 1, r, 0), 0.05, 0.05, 4, gold, head);
-    k.limb(at(i, r, 0.02), at(i, r * 1.28, i ? 0.24 : 0.34), 0.07, 0, 4, gold, head, 0.6);
-    k.spike(at(i + 0.5, r + 0.03, 0), at(i + 0.5, r + 0.11, 0.01), 0.04, 4, gem, head);
+    k.limb(at(i, r, 0.02), at(i, r * 1.25, i ? 0.2 : 0.28), 0.06, 0, 4, gold, head, 0.6);
+    k.spike(at(i + 0.5, r + 0.025, 0), at(i + 0.5, r + 0.085, 0.01), 0.034, 4, gem, head);
   }
 }
 
