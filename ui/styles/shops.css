@@ -135,7 +135,8 @@ button.ws-rec.sel { background: rgba(255, 255, 255, .3); }
 .sw-title { font: 600 2rem var(--font-title); text-shadow: 0 2px 8px rgba(0, 0, 0, .85); }
 .sw-subt { max-width: 26rem; font-size: var(--fs-s); line-height: 1.45; text-shadow: 0 1px 4px #000, 0 0 8px rgba(0, 0, 0, .8); }
 .sw-foot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
-.sw-note { order: -1; flex: 1 0 100%; min-width: 0; font-size: var(--fs-s); line-height: 1.35; color: var(--soft); }
+.sw-foot > .sw-note { order: -1; flex: 1 0 100%; }
+.sw-note { min-width: 0; font-size: var(--fs-s); line-height: 1.35; color: var(--soft); }
 .sw-foot .sw-btn:first-of-type { margin-left: auto; }
 .sw-btn { flex-direction: column; gap: 0; min-width: 9.5rem; line-height: 1.15; }
 .sw-btn span { display: inline-flex; align-items: center; gap: .25rem; font-size: var(--fs-s); }
