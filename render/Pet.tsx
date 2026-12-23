@@ -218,7 +218,7 @@ function getDef(id: string, kit: CreatureKit | null = null, asset: SkinnedAsset 
   const base = DEF_CACHE.get(id)!, k = PET_KIT[id], model = asset?.models[id];
   if (base && k && model) {
     let d = SKIN_DEFS.get(id);
-    if (!d) SKIN_DEFS.set(id, (d = { hover: k.hover, scale: PET_SKIN_HEIGHT[id] ?? 1.2, hop: base.hop, trail: base.trail, halo: base.halo, skin: model }));
+    if (!d) SKIN_DEFS.set(id, (d = { hover: k.hover, scale: PET_SKIN_HEIGHT[id] ?? 1.2, hop: base.hop, trail: base.trail, halo: base.halo && [base.halo[0] * 0.6, base.halo[1] * 0.7, base.halo[2] * 0.7, base.halo[3] * 0.7], skin: model }));
     return d;
   }
   if (!base || !kit || !k || !kit.P[k.piece]) return base;

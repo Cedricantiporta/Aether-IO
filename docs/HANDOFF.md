@@ -756,7 +756,7 @@ screens, max-level question: class level cap is 50) have been removed.
    Each root has joint Empties `<name>_body/_head/_legL/_wingR/_tail/...` wrapping one `<joint>_mesh` (pivot at the joint, front +Z, ground-centre origin, metres,
    in-game size with def.scale applied; some nested, e.g. hydra necks). Roster, joints, sizes and animation hints: `docs/CREATURE_PLAN.md`.
    Wiring: `render/creatureKit.tsx` (non-suspending loader `useCreatureKit()`, bake, `jointPose`, `getEnemyModels`, pet `makeRig`/`animateRig`) + the per-kind table
-   `render/creatureMap.ts` (`MONSTER_KIT`, `PET_KIT`). All 17 pets, the bosses, some boss adds and the monsters without a real model use it; for the rest it is only the loading fallback.
+   `render/creatureMap.ts` (`MONSTER_KIT`, `PET_KIT`). The fairy and turtle pets, the bosses, some boss adds and the monsters without a real model use it; for the rest it is only the loading fallback. The other 15 pets are real CC0 models (`pets_v1.bin`, `node art/tools/bake_pets.mjs <source dir>`, `render/petSkin.ts`; details at the top of `docs/CREATURE_PLAN.md`).
    **Real animated monsters** (most regular kinds + wyrmling / imp): Quaternius models, GPU instanced skinning, `render/monsterMap.ts` + `monsterSkin.ts` + `skinnedInstances.ts`,
    asset `monsters_v1.bin` (`node art/tools/bake_monsters.mjs <pack dir>`); details and how a boss reuses it: top of `docs/CREATURE_PLAN.md`. The big
    non-instanced bosses use `render/bossKit.tsx` (`useBossRig(piece, mats)` = joint tree of a kit piece): Golem + Lich (`Bosses.tsx`), Elderroot / Hydra body / Ignar / Void Herald

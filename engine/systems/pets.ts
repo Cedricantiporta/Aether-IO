@@ -168,6 +168,7 @@ export function updatePetTown(dt: number): void {
   const pet = useGameStore.getState().equipment.pet;
   const pl = world.player, wp = world.pet;
   if (!pet) return;
+  wp.stage = petStage(pet); wp.stars = petStars(pet);   // evolution size / aura shows in town too
   wp.attackT = 0; wp.carryT = 0;
   // follow point: a little behind and to the side of the hero
   const fx = pl.pos.x - Math.sin(pl.facing) * 1.6 - Math.cos(pl.facing) * 0.9, fz = pl.pos.z - Math.cos(pl.facing) * 1.6 + Math.sin(pl.facing) * 0.9;

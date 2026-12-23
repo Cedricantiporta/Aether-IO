@@ -81,5 +81,5 @@ export const PET_KIT: Record<string, PetKitCfg> = {
  *  the listed ones use it only until the asset is in. Motion (hover etc.) still comes from PET_KIT. */
 export const PET_SKIN_HEIGHT: Record<string, number> = {
   pet_blob: 1.1, pet_bat: 1.15, pet_wolf: 1.15, pet_dragon: 1.25, pet_rock: 1.15, pet_golem: 1.75, pet_phoenix: 1.2,
-  pet_fox: 1.25, pet_owl: 1.2, pet_mimic: 1.2, pet_sprite: 1.2, pet_shadowcat: 1.3, pet_crystal: 1.8, pet_leviathan: 1.3, pet_demigod: 1.35,
+  pet_fox: 1.25, pet_owl: 1.2, pet_mimic: 1.2, pet_sprite: 1.2, pet_shadowcat: 1.3, pet_crystal: 1.8, pet_leviathan: 1.05, pet_demigod: 1.35,
 };
