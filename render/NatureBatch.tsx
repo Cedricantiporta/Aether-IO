@@ -112,7 +112,7 @@ export function NatureBatch({ q }: { q: QualityCfg }) {
     if (!multi) { setBatches(null); return; }
     const b = buildBatches(sets, kit, lit, glowMat, shadows);
     setBatches(b);
-    return () => { b.body.dispose(); b.glow?.dispose(); };
+    return () => { b.body.visible = false; b.body.dispose(); if (b.glow) { b.glow.visible = false; b.glow.dispose(); } };   // (hidden first: drawing a disposed batch crashes the renderer)
   }, [multi, sets, kit, lit, glowMat, shadows]);
   const qtSets = useMemo(() => { const m: Sets = new Map(); sets.forEach((l, k) => { if (isQt(k)) m.set(k, l); }); return m; }, [sets]);
   return (

@@ -9,6 +9,7 @@ import { BufferGeometry, Color, MeshBasicMaterial } from 'three';
 import { CAVE_DOOR, CAVE_MOUTH, CAVE_OPENING, MINE_CAMP } from '../engine/caveData';
 import { walkTo } from '../engine/systems/village';
 import { GB, litMat, mulberry32 } from './util';
+import { KB, useKK, type KK } from './kkProps';
 import { facetGeo } from './facetRock';
 import { QualityCfg } from './quality';
 import { useGameStore } from '../store';
@@ -106,13 +107,19 @@ function buildMouth(): { body: BufferGeometry; glow: BufferGeometry } {
   g.box(O.hw * 1.2, 0.7, 0.06, P(0, 0.9, O.z - 2.6), '#2a2a48', R);   // a faint blue glimmer deep inside
   return { body: b.build(), glow: g.build() };
 }
-function buildCamp(): { body: BufferGeometry; glow: BufferGeometry } {
-  const b = new GB([0.8, 1.06]), g = new GB([1, 1]), m = MINE_CAMP;
+function buildCamp(kit: KK | null): { body: BufferGeometry; glow: BufferGeometry } {
+  const b = new KB([0.8, 1.06]), g = new GB([1, 1]), m = MINE_CAMP;
   for (const [x1, z1, x2, z2] of m.rails) rails(b, x1, z1, x2, z2);
   for (const k of m.carts) mineCart(b, g, k.x, k.z, k.rot, k.load);
   for (const [x, z, s] of m.ore) oreHeap(b, g, x, z, s);
-  for (const [x, z, r] of m.crates) crateStack(b, x, z, r);
-  for (const [x, z] of m.barrels) barrel(b, x, z);
+  if (kit) {   // the same KayKit crates / barrels the run rooms use
+    const w = { wood: '#a87444' };
+    for (const [x, z, r] of m.crates) { const P = placer(x, z, r); b.kit(kit, 'box_large', P(-0.3, 0, 0), [0, r, 0], 0.6, w).kit(kit, 'box_large', P(0.62, 0, 0.15), [0, r + 0.2, 0], 0.5, w).kit(kit, 'box_small', P(-0.2, 0.9, 0.05), [0, r + 0.4, 0], 0.7, w); }
+    for (const [x, z] of m.barrels) b.kit(kit, 'barrel_large', [x, 0, z], [0, x, 0], [0.52, 0.5, 0.52], { wood: '#96622e' });
+  } else {
+    for (const [x, z, r] of m.crates) crateStack(b, x, z, r);
+    for (const [x, z] of m.barrels) barrel(b, x, z);
+  }
   toolRack(b, m.rack.x, m.rack.z, m.rack.rot);
   for (const [x, z] of m.lanterns) lanternPost(b, g, x, z, Math.atan2(m.yard.x - x, m.yard.z - z));
   return { body: b.build(), glow: g.build() };
@@ -120,7 +127,8 @@ function buildCamp(): { body: BufferGeometry; glow: BufferGeometry } {
 
 export function CaveEntrance({ q }: { q: QualityCfg }) {
   const village = useGameStore((s) => s.status === GameStatus.MENU || s.status === GameStatus.HERO_SELECT);
-  const geo = useMemo(() => ({ path: buildPath(), camp: buildCamp(), mouth: buildMouth() }), []);
+  const kit = useKK();
+  const geo = useMemo(() => ({ path: buildPath(), camp: buildCamp(kit), mouth: buildMouth() }), [kit]);
   const mats = useMemo(() => ({
     lit: litMat({ roughness: 0.9, flatShading: true }),
     dirt: litMat({ roughness: 1 }),

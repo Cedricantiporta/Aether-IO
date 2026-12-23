@@ -10,6 +10,7 @@ import { angleLerp } from './util';
 import { world } from '../engine/world';
 import { trapPhase, trapScale } from '../engine/systems/roomEvents';
 import { GB, litMat } from './util';
+import { KB, useKK } from './kkProps';
 import { CELL, pushHalo } from './fx';
 
 const MAXT = 80;
@@ -113,6 +114,7 @@ export function RoomEvents() {
   const beamRes = useMemo(() => ({ geo: new CylinderGeometry(0.85, 1.4, 26, 18, 1, true).translate(0, 13, 0), mat: new MeshBasicMaterial({ color: new Color(1.5, 1.35, 0.7), transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false }) }), []);
   const traps = useRef<(Group | null)[]>([]), spikes = useRef<(Mesh | null)[]>([]);
   const mat = useMemo(() => litMat({ roughness: 0.7, metalness: 0.15 }), []);
+  const kit = useKK();
   const geo = useMemo(() => {
     const t = new GB([0.9, 1.1]);
     t.cyl(1.1, 1.3, 0.5, 8, [0, 0.25, 0], '#5a5a66'); t.cyl(0.55, 0.7, 2.2, 6, [0, 1.6, 0], '#8a8aa0');
@@ -131,8 +133,17 @@ export function RoomEvents() {
     const sp = new GB([0.9, 1.1]);
     for (let i = 0; i < 9; i++) sp.cone(0.17, 1.1, 5, [((i % 3) - 1) * 1.05, 0.55, (Math.floor(i / 3) - 1) * 1.05], '#cfcfd8');
     const cr = new GB([1, 1]).ico(0.75, [0, 3.2, 0], '#ffffff', 1, 0);
-    return { crystal: cr.build(), totem: t.build(), cageBase: c.build(), villager: v.build(), bars: b.build(), plate: plate.build(), spikes: sp.build() };
-  }, []);
+    let totemG = t.build(), plateG = plate.build(), spikesG = sp.build();
+    if (kit) {   // a real stone pillar under the totem crystal; the pack's spike floor tile (same 3.3 tile, same spike height)
+      totemG.dispose(); plateG.dispose(); spikesG.dispose();
+      totemG = new KB([0.9, 1.1]).kit(kit, 'pillar', [0, 0, 0], [0, 0, 0], [1.05, 0.55, 1.05], { tint: '#d8dcf4' }).build();
+      const bbox = (n: string) => { const g = kit[n]; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox!; };
+      const pb = bbox('spike_plate'), sb = bbox('spikes'), k = 3.3 / 4;
+      plateG = new KB([1, 1]).kit(kit, 'spike_plate', [0, 0.09 - pb.max.y * 0.12, 0], [0, 0, 0], [k, 0.12, k], { tint: '#6a6a7c' }).build();
+      spikesG = new KB([0.8, 1.2]).kit(kit, 'spikes', [0, -sb.min.y * (1.1 / (sb.max.y - sb.min.y)), 0], [0, 0, 0], [k * 1.25, 1.1 / (sb.max.y - sb.min.y), k * 1.25], { tint: '#f0f0ff' }).build();
+    }
+    return { crystal: cr.build(), totem: totemG, cageBase: c.build(), villager: v.build(), bars: b.build(), plate: plateG, spikes: spikesG };
+  }, [kit]);
 
   useFrame(({ clock }) => {
     const e = world.roomEvt, t = clock.elapsedTime, live = world.room.active;

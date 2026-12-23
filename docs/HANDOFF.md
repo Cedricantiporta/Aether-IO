@@ -478,7 +478,7 @@ in town.
 Frustum-culled instanced chunks + distance cull to the fog end (`render/distCull.ts`), camera far plane follows fog, adaptive
 DPR (`PerfGovernor`), NPC view culling + animation LOD, merged NPC meshes, range-limited per-frame uploads, hidden empty
 effect pools; the town's nature kit (trees, forest, fences, buildings ... ) is ONE `BatchedMesh` (+ one for window glow) and every animal species is one instanced, shader-posed mesh (see task 9). Judge perf by draw calls / triangles / sim ms, not SwiftShader FPS.
-**Download size (owner 2026-10-25: Vercel storage).** Big kit GLBs (nature_qt / qt2, village_qt, kit_v3, town_kit_v2, nature_kit_v1, creature_kit_v1) are meshopt-compressed in FILTER mode (`art/tools/squeeze_glb.mjs`: no quantization, attributes decode to their original types; re-run it after a Blender script rebuilds a kit). Art WebPs are re-encoded at quality 74, music at 96 kbps, the summon videos at CRF 31. `vercel.json` turns off preview deployments for `claude/*` branches (only `main` deploys).
+**Download size (owner 2026-10-25: Vercel storage).** Big kit GLBs (nature_qt / qt2, village_qt, kit_v3, town_kit_v2, nature_kit_v1, creature_kit_v1) are meshopt-compressed in FILTER mode (`art/tools/squeeze_glb.mjs`: no quantization, attributes decode to their original types; re-run it after a Blender script rebuilds a kit). `creatures/monsters_v1.bin` (~1 MB) has its own compact format (quantized mesh, half-float bone frames). Art WebPs are re-encoded at quality 74, music at 96 kbps, the summon videos at CRF 31. `vercel.json` turns off preview deployments for `claude/*` branches (only `main` deploys).
 
 ### 3.9 UI style direction (owner-driven)
 **Minimal (owner, v12 block at the end of `index.css`):** as few containers as possible; content floats; group by spacing, not boxes.
@@ -764,7 +764,9 @@ screens, max-level question: class level cap is 50) have been removed.
    Each root has joint Empties `<name>_body/_head/_legL/_wingR/_tail/...` wrapping one `<joint>_mesh` (pivot at the joint, front +Z, ground-centre origin, metres,
    in-game size with def.scale applied; some nested, e.g. hydra necks). Roster, joints, sizes and animation hints: `docs/CREATURE_PLAN.md`.
    Wiring: `render/creatureKit.tsx` (non-suspending loader `useCreatureKit()`, bake, `jointPose`, `getEnemyModels`, pet `makeRig`/`animateRig`) + the per-kind table
-   `render/creatureMap.ts` (`MONSTER_KIT`, `PET_KIT`). All 33 non-boss kinds (also elites / mini-bosses, which are the same kinds), the 5 boss adds (`BOSS_SAPLING/WYRMLING/IMP/CRYSTAL/HYDRA_HEAD`) and all 17 pets use it. The big
+   `render/creatureMap.ts` (`MONSTER_KIT`, `PET_KIT`). All 17 pets, the bosses, some boss adds and the monsters without a real model use it; for the rest it is only the loading fallback.
+   **Real animated monsters** (most regular kinds + wyrmling / imp): Quaternius models, GPU instanced skinning, `render/monsterMap.ts` + `monsterSkin.ts` + `skinnedInstances.ts`,
+   asset `monsters_v1.bin` (`node art/tools/bake_monsters.mjs <pack dir>`); details and how a boss reuses it: top of `docs/CREATURE_PLAN.md`. The big
    non-instanced bosses use `render/bossKit.tsx` (`useBossRig(piece, mats)` = joint tree of a kit piece): Golem + Lich (`Bosses.tsx`), Elderroot / Hydra body / Ignar / Void Herald
    (`Bosses2.tsx`), Dune Colossus (`WarMachine.tsx`), Glacius' head + wings (`GiantBosses.tsx`; neck and claws stay procedural). Each keeps its old rig + state-machine targets and
    **Angular boss pass (owner 2026-10-25, "bosses look like cute baby toys")**: Elderroot, the Hydra body, Ignar (+ devil wings) and the Void Herald no longer use their kit GLB pieces (`KIT_PIECE` in `Bosses2.tsx` is empty: add a kind to switch back), and Glacius' head / jaw / wings in `GiantBosses.tsx` are procedural again (no `useBossRig`). All are rebuilt with `render/bossShapes.ts` (`limb` tapered 5-6 sided prism, `spike`, `lump` = detail-0 icosahedron, `blade` = flat octahedron) under flatShading: long wedge snouts, swept horns, slanted slit eyes, spiked plates, jagged finger-bone wings. Golem (rock), War Machine, Slime King and the hydra HEADS (`boss_hydra_head`, still kit GLB; Blender is not installed here) are unchanged. Keep new boss parts angular: no spheres as body parts, no plain cubes.
@@ -913,6 +915,23 @@ The tower stands at the end of a ~190 m path in a gloomy, cute-spooky patch of f
 - Life = the windup that follows: the old 'boss telegraphs resolve 12% sooner' shortcut is gone (`BOSS_TEL_T`). Zones spawned inside an enemy update live `STRIKE_LAG` (0.04 s) longer than the passed windup so the strike never lands before the state machine reaches the strike frame. `enemies.windK(e, def)` gives WINDUP pose progress from the real zone duration (used by `enemyModels` / `creatureKit`), so pose and zone end together.
 - On resolve `zones.expire` leaves a 0.12 s visual-only white-red flash (`Zone.flash`, a ghost copy) and the zone is gone; it never disappears earlier than the hit. Not mirrored to the co-op guest yet.
 - AIM LOCK + TURN RATE (enemies.ts facing step): boss / mini / elite in WINDUP / ATTACK replace a plain 'face the hero' request with the yaw they had when the windup began (skills that request their own yaw, e.g. dashes along `e.dir`, the Colossus flamethrower sweep `S.rayA`, keep it). `turnCap(e)` caps yaw speed (rad/s): big bosses (radius >= 4: Gorath, Elderroot, Mire Hydra, Glacius, Ignar, Void Herald) 1.0 (was an uncapped rate-12 smoothing), Colossus-size 2.5-4 -> 1.4, Lich 2.0, human / dark champions 3.0, minis 2.5, elites 5, boss adds and normal monsters unchanged. Known: `bossSpecials` (Ignar illusions / teleports) still assigns `e.facing` directly.
+
+### KayKit structures + props (`render/kkProps.tsx`)
+`public/models/kk_props.glb` (~240 KB, no texture: the pack palette is baked into vertex colours; rebuild with `art/tools/build_kk_props.mjs`, add new pieces in its list).
+`useKK()` is null until loaded, and every user keeps its code-built geometry as the fallback. Compose with `new KB().kit(kit, piece, pos, rot, scale, { tint, metal, wood, shade })`
+(merges with `GB` primitives into the SAME mesh, so no extra draw calls). Keep footprint / height / hinge of what you replace.
+Real pieces now: run chests + town chests + camp storage (hinged lids), crate / barrel / powder barrel / chest / grave / cart props, merchant goods, shrine stones, exit arches,
+castle + low walls, braziers, desert bones, archer tower (deck stays at 3.15), duel braziers, gate arches + Dark Castle front, totem pillar, spike tiles, the tower graveyard, mine-camp crates / barrels.
+Deliberately still code-built: pots, hay, crystals / ore / herbs, fountains, portal dais, merchant awning, cage, trap turrets, the Dark Hall (kit walls + square pillars read darker and blockier),
+the town castle exterior (owner-tuned; hex-pack pieces would be toy-scale there).
+### Skeletons are real models (KayKit Skeletons, CC0)
+- Hostile warrior / mage / archer, the necro's three summons, `BOSS_DKNIGHT` and the Dark Legion knight: `public/models/skeletons.glb` (~250 KB),
+  baked by `art/tools/bake_skeletons.mjs` into the SAME rigid rig parts as before (torso / head / arms / legs + eyes; weapons welded to the arms,
+  arms lowered from the T-pose), so instancing and the old poses still drive them (no skinned animation). Loader `render/skeletonKit.ts`
+  (non-suspending: the primitive `skeletonRig.ts` / `darkLegionRig.ts` looks show until it is in). RigDef `cast` / `aim` = how far the staff /
+  crossbow arm swings. Held-item placement and arm splay are constants in the bake script (re-run it after changing them).
+- Look: hostile = natural bone + ember-orange eyes; summons = violet tint + violet soul-fire eyes; dark knight = axe + tower shield.
+  The bone golem and dark dragon are still code-built. ~2.5-3.5k triangles per skeleton (`KEEP` / `MAX_ERR` in the bake script, set for phones), 7 draw calls per kind.
 
 ### QA (headless)
 - Tailwind CDN is blocked in the container: route it to the npm package `tailwindcss-cdn@3.4.10` (`3.4.3/tailwindcss.js`).

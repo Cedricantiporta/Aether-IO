@@ -1,4 +1,25 @@
-# Creature kit v1 (monsters, bosses, pets)
+# Monster and creature models
+
+## Real animated monsters (Quaternius "Ultimate Monsters", GPU instanced skinning)
+
+Most regular monsters are drawn with real skeletal models. Everything else (crabs, scorpion, scarab, golemites, shieldbearer, haunted armor, boar, sapling, bone golem, lake hydra,
+boss crystal / hydra head, skeletons, pets, bosses) uses the creature kit below or the skeleton rigs. Until `monsters_v1.bin` is loaded (or if it fails) every kind shows its kit model.
+
+- **Asset** `public/models/creatures/monsters_v1.bin` (~1 MB), baked by `node art/tools/bake_monsters.mjs <dir with the pack's .gltf files + Atlas_Monsters.png>` (the source files are not
+  in the repo; CC0 from quaternius.com). Per model: mesh simplified to ~1-2k triangles, palette index per vertex (the pack's flat colour atlas), 2 bone weights, finger joints folded into the hands,
+  angry brows added over the eyes, clips `idle / move / run / attack / weapon / hit / death` baked at 15 fps as final skin matrices (half floats), stride length and strike moment per clip.
+- **`render/skinnedInstances.ts`** (reusable, no game logic): `loadSkinnedAsset`, `makeSkinned(model, {capacity, colors, weapon})` -> geometry + lit material + depth material sharing the
+  same vertex skinning, `clipFrame`, `bonePoint` / `boneAnchor` (held items). One `InstancedMesh` per kind; per instance: two frames + mix, the frame being blended out, dissolve.
+  **A boss uses it with `capacity: 1`** (add the boss model to `MODELS` in the bake, set `castShadow` + `customDepthMaterial`, drive `clipFrame` from its own state machine).
+- **`render/monsterMap.ts`**: kind -> model, height, lift / bob, per-swatch colours and glow, weapon, hop, mummy wraps. Kinds sharing a model differ by colour, size and held item.
+- **`render/monsterSkin.ts`**: builds the `ModelDef`s and picks the clip from engine state: melee windup / strike and `WINDUP` (`windK`) -> attack with its strike frame on the damage moment,
+  fresh hit -> hit reaction, `DYING` -> death + dissolve (the engine keeps the body 0.6 s), ground speed -> walk / run paced by stride, stunned / frozen / down -> pose held,
+  slimes hop on the engine's `sin(animT * 5)`. Monsters cast no real shadow (blob shadows, as before).
+- Kind -> model: SLIME greenblob, SPLITTER pinkblob (dark green), GOBLIN / GOBLIN_ARCHER (bow) / BRUTE orc (club on goblin + brute), ZOMBIE / MUMMY (wraps) orc skull,
+  BAT / BOSS_IMP demon, BOSS_WYRMLING dragon, WRAITH skull ghost, FROST_WISP ghost, CULTIST wizard blob, CINDER_SHAMAN tribal, BOMBER spiky blob, SPORECAP mushroom,
+  BANDIT ninja, YETI yeti, VOID_STALKER blue demon (purple), VOID_EYE squidle, GARGOYLE goleling (stone), DIREWOLF / HELLHOUND wolf.
+
+## Creature kit v1 (bosses, pets, boss adds and the remaining monsters)
 
 `public/models/creatures/creature_kit_v1.glb` (~1.9 MB, weld + meshopt medium), built by `art/blender/creature_kit_v1.py`
 (`--no-render`, `--no-compress`, `--only=monsters,bosses,pets,closeups`, `--closeup=a+b[,yaw,pitch,ortho,y,spacing]`; previews go to `$CREATURE_SHOTS`,

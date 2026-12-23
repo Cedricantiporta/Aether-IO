@@ -1,11 +1,12 @@
 // Obstacle renderer: trees (Kenney GLB), pines, rocks, houses, fences, ruins. Rebuilt per run (obstaclesVersion).
 import React, { Suspense, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { InstancedMesh, MeshBasicMaterial, Color, Group, OctahedronGeometry } from 'three';
+import { BufferGeometry, InstancedMesh, MeshBasicMaterial, Color, Group, OctahedronGeometry } from 'three';
 import { world } from '../engine/world';
 import type { Obstacle } from '../engine/types';
 import { Inst } from './Inst';
 import { GB, glowMat, litMat, mulberry32, setInst, TAU } from './util';
+import { KB, kkBrazier, splitFlame, useKK, type KK } from './kkProps';
 import { makeRockGeo, useNature } from './models';
 import { useObstaclesVersion } from './hooks';
 import { QualityCfg } from './quality';
@@ -339,6 +340,38 @@ function WindmillView({ o, body, blades, mat }: { o: Obstacle; body: any; blades
 
 /** `tint` multiplies every prop colour (run rooms tint scenery per biome). */
 /** Which obstacle kinds of a run room are drawn with the Quaternius nature pieces (public/models/nature_qt.glb, render/qtNature.tsx), by biome (name) and depth variant (0..2). Colliders / positions are the room's own. */
+// ---- the KayKit versions (same footprint, height and facing as the builders above; used once kk_props.glb is loaded)
+const STONE_TINT = '#fff0dc';   // warms the pack's blue-grey stone to the castle tone (the shade below lifts it to the old walls' brightness)
+function kitCastleWall(k: KK, v: number): { body: BufferGeometry; glow: BufferGeometry } {
+  const b = new KB([1, 1]), o = { tint: STONE_TINT, shade: [1.25, 1.65] as [number, number] };
+  if (v === 1) {   // arched window with iron bars
+    b.kit(k, 'wall_archedwindow_open', [0, 0, 0], [0, 0, 0], [0.93, 1.2, 1.3], o);
+    b.box(0.08, 2.0, 0.08, [0, 2.3, 0], '#2a2a2e'); b.box(1.6, 0.08, 0.08, [0, 2.4, 0], '#2a2a2e');
+  } else if (v === 2) {   // collapsed breach with rubble
+    b.kit(k, 'wall_broken', [0, 0, 0], [0, 0, 0], [0.93, 0.66, 1.3], o).kit(k, 'rubble_half', [-1.3, 0, 0.75], [0, 0.4, 0], [0.34, 0.3, 0.34], { tint: '#d8ccbc' });
+  } else {   // torch sconce + hanging banner
+    b.kit(k, 'wall', [0, 0, 0], [0, 0, 0], [0.93, 1.2, 1.3], o);
+    b.kit(k, 'torch_lit', [-1.1, 2.7, 0.92], [0.15, 0, 0], 1.35, { shade: [1, 1] });
+    b.kit(k, 'banner_white', [0.7, 0.85, 0.34], [0, 0, 0], [0.9, 0.95, 1], { tint: '#d8483a' });
+  }
+  return splitFlame(b.build());
+}
+function kitLowWall(k: KK): BufferGeometry {
+  return new KB([1, 1]).kit(k, 'wall_broken', [0, 0, 0], [0, 0, 0], [0.82, 0.44, 0.9], { tint: STONE_TINT, shade: [1.3, 1.7] })
+    .kit(k, 'rubble_half', [1.35, 0, 0.45], [0, -0.3, 0], [0.18, 0.18, 0.22], { tint: '#d8ccbc' }).build();
+}
+function kitBones(k: KK): BufferGeometry {
+  const t = { tint: '#fff6e2', shade: [0.95, 1.1] as [number, number] };
+  return new KB([1, 1])
+    .kit(k, 'ribcage', [-0.45, 0.5, 0], [0, Math.PI / 2, 0], [1.5, 1.35, 1.7], t).kit(k, 'ribcage', [0.45, 0.42, 0], [0, Math.PI / 2, 0], [1.25, 1.1, 1.4], t)
+    .kit(k, 'skull', [1.45, 0, 0], [0, Math.PI / 2, 0.08], 0.95, t).kit(k, 'bone_C', [-1.35, 0.12, 0.2], [0, 0.3, 0], 1.3, t)
+    .kit(k, 'bone_A', [-0.3, 0.1, 0.95], [0, 1.0, 0], 1.3, t).kit(k, 'bone_A', [0.7, 0.1, -0.85], [0, -0.6, 0], 1.1, t).build();
+}
+/** Archer tower: the pack's stone tower base; its wooden deck sits at the same height (3.15, render/enemyModels TOWER_Y). */
+function kitArcherTower(k: KK): BufferGeometry {
+  return new KB([1, 1]).kit(k, 'tower_base', [0, 0, 0], [0, 0, 0], [2.6, 3.15 / 1.4, 2.5], { shade: [0.92, 1.15] }).build();
+}
+
 export interface QtRoom { biome: string; v: number; seed?: number; boss?: boolean; camp?: boolean }
 interface QtPlan {
   ground?: boolean; path?: boolean; conks?: boolean; shrooms?: boolean;
@@ -418,11 +451,12 @@ export function Props({ q, tint, qt }: { q: QualityCfg; tint?: string; qt?: QtRo
   const stump = useMemo(makeStump, []), well = useMemo(makeWell, []), tent = useMemo(makeTent, []), log = useMemo(makeLog, []), spire = useMemo(makeSpire, []);
   const wmBody = useMemo(makeWindmillBody, []), wmBlades = useMemo(makeBlades, []);
   const kitCol = useKitColumnGeo();
+  const kk = useKK();
   const biomeGeo = useMemo(() => ({
-    cactus: makeCactus(), sandstone: makeSandstone(), bones: makeBones(), wall: makeLowWall(), cwall: [0, 1, 2].map(makeCastleWall),
-    brazier: makeBrazier(), tower: makeArcherTower(), dead: makeDeadTree(), obsidian: makeObsidian(),
+    cactus: makeCactus(), sandstone: makeSandstone(), bones: kk ? kitBones(kk) : makeBones(), wall: kk ? kitLowWall(kk) : makeLowWall(), cwall: [0, 1, 2].map((v) => (kk ? kitCastleWall(kk, v) : makeCastleWall(v))),
+    brazier: kk ? kkBrazier(kk, { tint: '#ffe8cc' }) : makeBrazier(), tower: kk ? kitArcherTower(kk) : makeArcherTower(), dead: makeDeadTree(), obsidian: makeObsidian(),
     ice: [61, 62].map((sd, i) => makeRockGeo(sd * 7, i ? '#b8d8ee' : '#d4ecfa', '#f4fbff', 0.9)),
-  }), []);
+  }), [kk]);
   const boulders = useMemo(() => [41, 42, 43].map((s, i) => makeRockGeo(s * 5, i === 1 ? '#7d8590' : '#8d8f94', '#5a9a3a', 0.8 + i * 0.12)), []);
   const mats = useMemo(() => ({ lit: litMat({ roughness: 0.85, color: tint ?? '#ffffff' }), glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.5, 1.3, 1.0) }), crystal: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.7, 1.7, 1.7) }), fire: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(2.2, 1.6, 1.1) }) }), [tint]);
   const natMat = useMemo(() => { if (!tint) return nat.mat; const m = nat.mat.clone(); m.color.set(tint); return m; }, [nat, tint]);
