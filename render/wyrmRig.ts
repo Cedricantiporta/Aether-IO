@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { WYRM_F, WYRM_V } from './wyrmMesh';
 import { GB, clamp } from './util';
+import { glowOf, type RigDef } from './skeletonRig';
 import { blade, spike } from './bossShapes';
 
 type V3 = [number, number, number];
@@ -166,4 +167,44 @@ export function buildWyrmRig(lit: Material, glow: Material): Wyrm {
       mouth.visible = p.jaw > 0.35;
     },
   };
+}
+
+// ---------------------------------------------------------------- the Necromancer's Dark Dragon: the same real model, small and shadow-black
+/** The parts of a jointed RigDef (render/skeletonRig.ts) so render/Minions.tsx poses it like before: torso + tail, neck + head, the two wings laid
+ *  out flat (they flap about z) and the two legs. No extra download. */
+export function darkWyrmDef(): RigDef {
+  const S = 0.34, HEAD_UP = 1.55, hips: V3 = [0, 1.1, 0], head: V3 = [0, 1.35, 0.6];
+  const armL: V3 = [-0.3, 1.45, 0.05], armR: V3 = [0.3, 1.45, 0.05], legL: V3 = [-0.3, 0.8, 0], legR: V3 = [0.3, 0.8, 0];
+  const dark = ['#2a1c4e', '#6a45a8', '#451a72', '#9a6ae0', '#cfb0ff', '#190a2c'], c = new Color();
+  /** triangles that pass `keep`, moved by `map` (model units -> the part's frame) */
+  const cut = (side: number, keep: (x: number, y: number, z: number) => boolean, map: (x: number, y: number, z: number, out: Vector3) => Vector3): BufferGeometry => {
+    const pos: number[] = [], col: number[] = [], v3 = new Vector3();
+    for (let i = 0; i < WYRM_F.length;) {
+      const code = WYRM_F[i], nc = WYRM_F[i + 1], at = i + 2; i = at + nc;
+      let cx = 0, cy = 0, cz = 0;
+      for (let k = 0; k < nc; k++) { const v = WYRM_F[at + k] * 3; cx += WYRM_V[v] / 100; cy += WYRM_V[v + 1] / 100; cz += WYRM_V[v + 2] / 100; }
+      if (!keep(cx / nc, cy / nc, cz / nc)) continue;
+      c.set(dark[code]);
+      for (let sd = -1; sd <= 1; sd += 2) {
+        if (side && sd !== side) continue;
+        for (let t = 1; t < nc - 1; t++) for (const k of sd > 0 ? [0, t, t + 1] : [0, t + 1, t]) {
+          const v = WYRM_F[at + k] * 3;
+          map((WYRM_V[v] / 100) * sd, WYRM_V[v + 1] / 100, WYRM_V[v + 2] / 100, v3);
+          pos.push(v3.x, v3.y, v3.z); col.push(c.r, c.g, c.b);
+        }
+      }
+    }
+    return geom(pos, col);
+  };
+  const isWing = (x: number, y: number, z: number) => Math.abs(x) > 0.4 && y > 3.9 && z < 1.6, isLeg = (x: number, y: number, z: number) => Math.abs(x) > 0.3 && y < 1.9 && Math.abs(z) < 1.5;
+  const isHead = (_x: number, _y: number, z: number) => z > 2.3;
+  const torso = cut(0, (x, y, z) => !isWing(x, y, z) && !isLeg(x, y, z) && !isHead(x, y, z), (x, y, z, o) => o.set(x * S * 1.5, (y - 2.4) * S * 1.3, (z < -1.8 ? -1.8 + (z + 1.8) * 0.55 : z) * S));
+  // the neck rises and the head grows, so it reads as a dragon at the small size
+  const headGeo = cut(0, isHead, (x, y, z, o) => { const u = Math.min(1, Math.max(0, (z - 2.3) / 1.3)), k = 1.2 + u * HEAD_UP * 0.65; return o.set(x * S * k * 1.25, (y - 3.25) * S * k + u * 0.3, (z - 2.3) * S * (1 + u * 0.5) + 0.18); });
+  const wing = (s: number) => cut(s, isWing, (x, y, z, o) => o.set(s * (y - 3.4) * S * 1.35 + (x - s * 0.7) * S * 0.3, -(x - s * 0.7) * s * S * 0.3 + Math.max(0, y - 4) * S * 0.12, (z + 0.2) * S));
+  const leg = (s: number) => cut(s, isLeg, (x, y, z, o) => o.set((x - s * 0.8) * S * 1.3, (y - 1.9) * S * 0.9, z * S * 1.2));
+  const eyes = new GB([1, 1]);
+  for (const s of [-1, 1]) { blade(eyes, [s * 0.1, 0.56, 0.98], [s * 0.3, 0.66, 0.8], 0.06, 0.05, '#ffffff'); spike(eyes, [s * 0.1, 0.5, 1.0], [s * 0.16, 0.5, 1.02], 0.02, 3, '#ffffff'); }
+  glowOf.set(headGeo, eyes.build());
+  return { hips, head, armL, armR, legL, legR, geo: { torso, head: headGeo, armL: wing(-1), armR: wing(1), legL: leg(-1), legR: leg(1) } };
 }
