@@ -67,7 +67,7 @@ export const Announcer: React.FC = () => {
   }, [cur, clear]);
 
   return (
-    <div className="absolute left-0 right-0 flex justify-center pointer-events-none" style={{ top: cur?.kind === 'boss' ? '15%' : '22%', zIndex: 60 }}>
+    <div className="absolute left-0 right-0 flex justify-center pointer-events-none" style={{ top: `max(${cur?.kind === 'boss' ? '15%' : '22%'}, calc(var(--stack, 0px) + 1.6rem))`, zIndex: 60 }}>
       <AnimatePresence mode="wait">
         {cur && (
           <motion.div key={cur.id} className="flex flex-col items-center"
@@ -166,7 +166,7 @@ export const Notifications: React.FC = () => {
       {notes.map((n) => <NoteTimer key={n.id} id={n.id} ms={n.action ? 9000 : NOTE_MS[n.type]} onDone={remove} />)}{/* equip suggestions stay 9 s */}
 
       {/* loot feed: text only, no container, color coded, fades out */}
-      <div className="absolute flex flex-col-reverse gap-[.2rem] items-start pointer-events-none" style={{ left: '1.2rem', bottom: '12.6rem', maxWidth: '20rem', zIndex: 20 }}>
+      <div className="loot-feed">
         <AnimatePresence initial={false}>
           {items.slice(-6).reverse().map((n) => (
             <motion.div key={n.id} layout initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ opacity: 0, x: -10 }} transition={{ type: 'spring', stiffness: 400, damping: 28 }}
@@ -183,7 +183,7 @@ export const Notifications: React.FC = () => {
       </div>
 
       {/* warnings */}
-      <div className="absolute left-0 right-0 flex flex-col items-center gap-1 pointer-events-none" style={{ top: '7.5rem', zIndex: 70 }}>
+      <div className="toasts">
         <AnimatePresence>
           {warnings.map((n) => (
             <motion.div key={n.id} initial={{ y: -30, opacity: 0, scale: .6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -20, opacity: 0, scale: .8 }}
@@ -194,10 +194,8 @@ export const Notifications: React.FC = () => {
             </motion.div>
           ))}
         </AnimatePresence>
-      </div>
 
       {/* system toasts */}
-      <div className="absolute left-0 right-0 flex flex-col items-center gap-2 pointer-events-none" style={{ top: '10.5rem', zIndex: 65 }}>
         <AnimatePresence>
           {system.map((n) => (
             <motion.div key={n.id} initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} className="toast-pill pe">

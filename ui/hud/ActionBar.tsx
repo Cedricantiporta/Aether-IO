@@ -84,6 +84,6 @@ const AutoPill: React.FC<{ id: string }> = ({ id }) => {
   };
   return (
     <button className={`auto-pill${off ? ' off' : ''}`} data-testid={`auto-${id}`} onClick={toggle} onPointerDown={(e) => e.stopPropagation()}
-      {...tip(<SimpleTip title={off ? 'Auto: off' : 'Auto: on'} sub={off ? 'AUTO will not cast this skill. Click to let it.' : 'AUTO casts this skill. Click to keep it manual.'} />)}>AUTO</button>
+      {...tip(<SimpleTip title={off ? 'Auto: off' : 'Auto: on'} sub={off ? 'AUTO will not cast this skill. Click to let it.' : 'AUTO casts this skill. Click to keep it manual.'} />)}>A</button>
   );
 };

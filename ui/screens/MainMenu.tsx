@@ -1,37 +1,17 @@
-import { CaveHud } from '../hud/CaveHud';
-import { TitleLogo } from '../components/TitleLogo';
-import { LanternPanel } from '../panels/LanternPanel';
-import { HelmGlyph, BagGlyph, TrophyGlyph, BookGlyph, GearGlyph, SkillGlyph, GoalGlyph } from '../components/MenuGlyphs';
-import { useBagAlert, useCodexAlert, useSkillAlert, useGoalsAlert } from '../lib/alerts';
-import { ActionBar } from '../hud/ActionBar';
-import { QuestTracker } from '../hud/QuestTracker';
-import { TownProfile } from '../hud/TownProfile';
-import { SkillRow, ExpStrip } from '../hud/Vitals';
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Shield, BookOpen, Settings, Trophy, Skull, Layers, ScrollText, Backpack, User, Store, Swords } from '../components/GoldIcons';
-import { device } from '../../engine/device';
+import { Shield, Trophy, Layers } from '../components/GoldIcons';
 import { useGameStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
-import { DIFFICULTY_MODS } from '../../constants';
-import type { Difficulty } from '../../storeTypes';
+import { TitleLogo } from '../components/TitleLogo';
+import { LanternPanel } from '../panels/LanternPanel';
+import { HudFrame } from '../hud/HudFrame';
+import { RankPlate } from '../hud/Rank';
 import { Panel } from '../components/Frame';
 import { Button } from '../components/Button';
 import { HERO_META, HERO_ORDER } from '../lib/heroes';
-import { ClassEmblem } from './CharacterSelect';
 import { HERO_COLOR } from '../lib/game';
-import { HERO_ICON, Currency, MenuButtons, SubMenuButtons, PlayerPlate } from '../hud/TopBars';
-import { CornerButtons } from '../hud/CornerButtons';
-import { TownClock } from '../hud/TownClock';
-import { Minimap } from '../hud/Minimap';
-import { VitalBars } from '../hud/Vitals';
-import { RankPlate } from '../hud/Rank';
 import { useUiStore } from '../uiStore';
-import { tip } from '../components/Tooltip';
-import { SimpleTip } from '../components/ItemTip';
-
-const DIFFS: Difficulty[] = ['EASY', 'NORMAL', 'HARD', 'NIGHTMARE'];
-const DIFF_COLOR: Record<Difficulty, string> = { EASY: '#4ade80', NORMAL: '#e9b949', HARD: '#f08a3a', NIGHTMARE: '#c084fc' };
 
 /** First-load title: the cinematic orbit camera shows the village behind it. */
 export const TitleScreen: React.FC = () => {
@@ -85,61 +65,10 @@ export const RecordsPanel: React.FC = () => {
   );
 };
 
-const VBtn: React.FC<{ icon: React.ReactNode; label: string; onClick: () => void; badge?: boolean; active?: boolean; id?: string }> = ({ icon, label, onClick, badge, active, id }) => (
-  <div className="relative">
-    <button className={`sqbtn pe ${active ? 'is-active' : ''}`} onClick={onClick} aria-label={label} data-testid={id} {...tip(<SimpleTip title={label} />)}>{icon}</button>
-    {badge && <i className="red-dot" />}
-  </div>
+/** The peaceful village HUD (the same frame as in runs, with the dock and Adventure), plus the Crystal Cave lantern bench. */
+export const VillageHUD: React.FC = () => (
+  <>
+    <HudFrame town />
+    <LanternPanel />
+  </>
 );
-
-/** The peaceful village HUD: rank, hero + difficulty, shortcuts and the big DEFEND button. */
-export const VillageHUD: React.FC = () => {
-  const { hero, difficulty, selectHero, setDifficulty, startGame, openShop, toggleInv, toggleChar, panel } = useGameStore(useShallow((s) => ({
-    hero: s.hero, difficulty: s.difficulty, selectHero: s.selectHero, setDifficulty: s.setDifficulty, startGame: s.startGame,
-    openShop: s.openSpecificShop, toggleInv: s.toggleInventory, toggleChar: s.toggleCharacterSheet,
-    panel: s.isInventoryOpen || s.isShopOpen || s.isCharacterSheetOpen,
-  })));
-  const openCodex = useUiStore((s) => s.openCodex);
-  const openGoals = useUiStore((s) => s.openGoals);
-  const bagDot = useBagAlert(), codexDot = useCodexAlert(), skillDot = useSkillAlert(), goalDot = useGoalsAlert();
-  const setCharSelect = useUiStore((s) => s.setCharSelect);
-  const openSettings = useUiStore((s) => s.openSettings);
-  const recordsOpen = useUiStore((s) => s.recordsOpen);
-  const setRecordsOpen = useUiStore((s) => s.setRecordsOpen);
-  const modalOpen = useUiStore((s) => s.codexOpen || s.collectionOpen || s.goalsOpen || s.settingsOpen || !!s.confirm);
-  const showMap = useGameStore((s) => s.settings.showMinimap !== false);
-
-
-  return (
-    <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 30 }} data-testid="village-hud">
-      {/* same HUD as in runs: vitals + plate + quest tracker (left), gold + gems (centre), menu + minimap (right) */}
-      {!panel && (
-        <div className="absolute hud-tl flex flex-col gap-2 pe" style={{ left: '1.2rem', top: '1rem' }}>
-          <VitalBars /><PlayerPlate />
-          <div className="qt-left"><QuestTracker /></div>
-        </div>
-      )}
-      {!panel && <div className="absolute left-0 right-0 flex justify-center hud-tc" style={{ top: '.8rem' }}><div className="pe hud-cur"><Currency /></div></div>}
-      {!panel && (
-        <div className="absolute flex flex-col items-end gap-3 pe hud-tr" style={{ right: '1.2rem', top: '1rem' }}>
-          <MenuButtons />
-          {showMap && <div className="hud-mm hud-mm-top"><Minimap /></div>}
-          <TownClock />
-          <SubMenuButtons />
-        </div>
-      )}
-
-      {/* bottom: skill bar (skills + dash work in town) + hint (runs start at the town gate) */}
-      {!panel && !device.touch && (
-        <div className="absolute left-0 right-0 flex flex-col items-center vh-bottom hud-bottom" style={{ bottom: '1.5rem' }}>
-          <SkillRow><ActionBar /></SkillRow>
-        </div>
-      )}
-      {!panel && <ExpStrip />}
-      {!panel && !device.touch && <CornerButtons />}
-      {/* crystal cave: floor / lantern meter / haul at risk + Grit's lantern bench */}
-      <CaveHud />
-      <LanternPanel />
-    </div>
-  );
-};

@@ -50,10 +50,20 @@ export const ShopPanel: React.FC = () => {
   const ui = useUiStore.getState();
   const sellDrop = useDrop((d) => d.from === 'BAG' && ['SUPPLIES', 'PETS', 'ARMORY', 'MERCHANT', 'BLACKSMITH', 'FISH'].includes(tab),
     (d) => { if (tab === 'BLACKSMITH') ui.setSelectedItem(d.item); else ui.setSellItem(d.item); });
+  const bagOpen = useGameStore((s) => s.isInventoryOpen || s.isCharacterSheetOpen);
+  if (tab === 'SKILLS' && !bagOpen) return (
+    <motion.div key="solo" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .97 }} transition={{ duration: .16 }}
+      className="win-shade pe" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <Panel className="win win-skills">
+        <PanelHead title="Skills" icon={<BookOpen size={26} />} onClose={close} right={<CurrencyPill icon={<Star size={16} />} value={`${sp} SP`} />} />
+        <div className="win-body rpg-scroll"><SkillsTab /></div>
+      </Panel>
+    </motion.div>
+  );
   return (
     <motion.div initial={{ x: '105%' }} animate={{ x: 0 }} exit={{ x: '105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="absolute pe flex flex-col side-panel shop-side" style={{ right: '.7rem', top: '.7rem', bottom: '.7rem', width: '31rem', zIndex: 41 }}>
-      <Panel className={`flex flex-col flex-1 min-h-0 drop-zone ${sellDrop.hot ? 'drop-hot' : ''}`} {...sellDrop.props}>
+      className="pe side-panel shop-side">
+      <Panel className={`win drop-zone ${sellDrop.hot ? 'drop-hot' : ''}`} {...sellDrop.props}>
         <PanelHead title={cur.title} icon={tab === 'BLACKSMITH' ? <AnvilGlyph size={36} /> : cur.icon} onClose={close}
           right={<div className="flex gap-1.5">
             {tab === 'SUMMON' && <CurrencyPill icon={<GemGlyph size={20} />} value={gems.toLocaleString()} />}

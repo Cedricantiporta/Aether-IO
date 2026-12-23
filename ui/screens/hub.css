@@ -1,6 +1,6 @@
 /* Endless Tower hub window (SetOut.tsx TOWER mode + TowerHub.tsx pages + WavesCard + the Daily tab).
    Cute Zelda / casual Nintendo look: soft rounded tiles, pastel tab colours, chunky toy-like bottom shadows, no gold hairlines.
-   Class prefix th- (so the legacy so-* rules in index.css never touch it). */
+   Class prefix th- (so the legacy so-* rules in ui/styles/legacy.css never touch it). */
 .th-split {
   --th-run: #8fb4ff; --th-daily: #ffb066; --th-waves: #5fe0cf; --th-asc: #ff93c0;
   --th-ink: #fff; --th-dim: rgba(255, 255, 255, .62); --th-tile: rgba(255, 255, 255, .08); --th-tile2: rgba(255, 255, 255, .13);

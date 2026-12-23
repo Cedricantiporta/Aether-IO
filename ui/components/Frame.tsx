@@ -39,16 +39,18 @@ export const CurrencyPill: React.FC<{ icon?: React.ReactNode; label?: string; va
   <span className="rpg-pill">{icon}{label && <span className="pill-label">{label}</span>}<span className="rpg-num">{value}</span></span>
 );
 
-export const PanelHead: React.FC<{ icon?: React.ReactNode; title: string; sub?: string; onClose?: () => void; right?: React.ReactNode }> = ({ icon, title, sub, onClose, right }) => (
-  <div className="panel-head v4">
-    <div className="flex items-center gap-2.5 min-w-0">
+/** The one window header: icon + title left, optional tabs, extras, close right. */
+export const PanelHead: React.FC<{ icon?: React.ReactNode; title: string; sub?: string; onClose?: () => void; right?: React.ReactNode; tabs?: React.ReactNode }> = ({ icon, title, sub, onClose, right, tabs }) => (
+  <div className="panel-head">
+    <div className="head-main">
       {icon && <div className="head-icon">{icon}</div>}
       <div className="min-w-0">
         <div className="rpg-title head-title">{title}</div>
         {sub && <div className="head-sub">{sub}</div>}
       </div>
     </div>
-    <div className="flex items-center gap-2">
+    {tabs}
+    <div className="head-right">
       {right}
       {onClose && <CloseX onClick={onClose} />}
     </div>
@@ -57,7 +59,7 @@ export const PanelHead: React.FC<{ icon?: React.ReactNode; title: string; sub?: 
 
 export const StatLine: React.FC<{ label: string; value: React.ReactNode; tone?: 'pos' | 'neg' }> = ({ label, value, tone }) => (
   <div className="flex items-center justify-between gap-3 py-[.28rem]">
-    <span className="rpg-label !text-[.66rem]">{label}</span>
+    <span className="rpg-label">{label}</span>
     <span className={`rpg-num text-sm ${tone === 'pos' ? 'text-[var(--good)]' : tone === 'neg' ? 'text-[var(--bad)]' : ''}`}>{value}</span>
   </div>
 );

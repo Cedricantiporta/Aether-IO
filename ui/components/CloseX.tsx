@@ -1,5 +1,5 @@
 // The ONE close button for every window / panel (v12): soft round translucent button with a white rounded X. Styled by `.win-x`
-// in index.css (36 px, top-right inside the panel padding). Dialogues have no close button.
+// in ui/styles/shell.css. Dialogues have no close button.
 import React from 'react';
 
 export const CloseX: React.FC<{ onClick: () => void; className?: string }> = ({ onClick, className }) => (

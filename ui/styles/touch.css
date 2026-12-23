@@ -1,0 +1,25 @@
+/* Touch controls (ui/hud/TouchControls.tsx): floating joystick, attack hub, skill arc. */
+.tc-root { position: absolute; inset: 0; pointer-events: none; z-index: 12; color: #fff; text-shadow: var(--ts); }
+.tc-zone { touch-action: none; }
+.tc-base { position: absolute; left: 22%; top: 62%; transform: translate(-50%, -50%); display: grid; place-items: center; border: 3px solid #fff; border-radius: 50% !important; opacity: .28; pointer-events: none; transition: opacity .12s; background: rgba(var(--t), .5); }
+.tc-knob { border-radius: 50%; background: rgba(255, 255, 255, .85); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); will-change: transform; }
+.tc-cluster { position: absolute; right: calc(var(--sar) + 10px); bottom: calc(var(--sab) + 10px); width: calc(var(--u) * 5); height: calc(var(--u) * 3.1); pointer-events: none; z-index: 6; }
+.tc-cluster.left { right: auto; left: calc(var(--sal) + 10px); }
+.tc-cluster > * { position: absolute; transform: translate(50%, 50%); pointer-events: auto; }
+.tc-cluster.left > * { transform: translate(-50%, 50%); }
+.rbtn { position: relative; flex: none; border-radius: 50%; background: rgba(var(--t), .6); box-shadow: 0 5px 12px rgba(0, 0, 0, .35); touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .08s, filter .15s; }
+.rbtn > .rb-in { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.rbtn .slot-icon { position: absolute; inset: 0; display: block; filter: none; }
+.rbtn .slot-icon > * { width: 100%; height: 100%; }
+.rbtn .cd-sweep { border-radius: 50%; }
+.rbtn.tc-down { transform: scale(.92); filter: brightness(1.4); }
+.rbtn.tc-dim .rb-in { filter: saturate(.35) brightness(.7); }
+.rbtn.tc-ready { box-shadow: 0 0 0 4px var(--sun), 0 0 22px 6px rgba(255, 200, 80, .75); animation: tcUlt 1.1s ease-in-out infinite; }
+@keyframes tcUlt { 50% { box-shadow: 0 0 0 4px var(--sun), 0 0 30px 10px rgba(255, 210, 100, .95); } }
+.rbtn .rb-qty { position: absolute; right: -3px; bottom: -3px; z-index: 6; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; font: 600 13px var(--font-title); background: rgba(var(--t), .96); }
+.rbtn .rb-txt { position: absolute; left: 0; right: 0; z-index: 5; text-align: center; font-weight: 800; pointer-events: none; }
+button.tc-auto, .tc-auto { position: absolute; z-index: 7; display: grid; place-items: center; border-radius: 50%; font: 600 13px var(--font-title); color: #fff; background: rgba(var(--t), .7); box-shadow: 0 4px 10px rgba(0, 0, 0, .3); }
+button.tc-auto.on, .tc-auto.on { background: rgba(255, 255, 255, .94); color: var(--dark); text-shadow: none; }
+.tc-auto .spin-ring { width: 120%; height: 120%; margin: -60% 0 0 -60%; }
+.tc-ring { display: none; }
+.cap-pill { padding: .35rem 1rem; border-radius: 999px; background: var(--glass); font-size: var(--fs-s); color: #fff; white-space: nowrap; }

@@ -42,12 +42,11 @@ const BossRow: React.FC<{ k: number }> = ({ k }) => {
     if (fk !== s.sh) { s.sh = fk; if (shRow.current) shRow.current.style.visibility = fk > 0 ? 'visible' : 'hidden'; if (shFill.current) shFill.current.style.width = `${fk}%`; }
   });
   return (
-    <div ref={root} className="bb-slim" data-testid="boss-bar-extra" data-slot={k} style={{ display: 'none', marginTop: '.4rem', transition: 'opacity .15s' }}>
+    <div ref={root} className="bb-slim" data-testid="boss-bar-extra" data-slot={k} style={{ display: 'none' }}>
       <div className="bb-name text-center leading-none"><span ref={name} className="bb-n" /><span ref={ward} className="bb-t" style={{ display: 'none', marginLeft: '.4rem', color: '#9ad0ff' }}>invulnerable</span></div>
       <div className="bb-bar">
         <div ref={shRow} className="bb-shield" style={{ visibility: 'hidden', height: '.22rem' }}><div ref={shFill} className="bb-shield-fill" style={{ width: '0%' }} /></div>
         <div ref={track} className="bb-track"><div ref={fill} className="bb-fill" style={{ width: '100%' }} /><div className="bb-val rpg-num"><span ref={lay} style={{ fontWeight: 800, marginRight: '.4rem' }} /><span ref={val} /></div></div>
-        <svg className="bb-ic" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 2C6.9 2 3 5.7 3 10.4c0 2.7 1.3 5 3.4 6.5V20c0 1.1.9 2 2 2h1.1v-2.4h1.4V22h2.2v-2.4h1.4V22h1.1c1.1 0 2-.9 2-2v-3.1c2.1-1.5 3.4-3.8 3.4-6.5C21 5.7 17.1 2 12 2zm-3.6 11.2a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zm7.2 0a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z" /></svg>
       </div>
     </div>
   );
@@ -56,18 +55,14 @@ const BossRow: React.FC<{ k: number }> = ({ k }) => {
 /** Slim rows of the extra bosses, docked under the main bar. */
 export const BossStack: React.FC = () => {
   const box = useRef<HTMLDivElement>(null);
-  const st = useRef({ on: false, top: -1 });
+  const st = useRef({ on: false });
   useRaf(() => {
     let n = 0;
     for (let k = 0; k < world.bosses.length; k++) { const Q = world.bosses[k]; if (Q.id >= 0 && (Q.active || Q.fade > 0) && !(Q.id === world.bossMain && world.boss.active)) n++; }
     const on = n > 0, s = st.current;
     if (on !== s.on) { s.on = on; if (box.current) box.current.style.display = on ? 'block' : 'none'; }
-    if (!on || !box.current) return;
-    const m = document.getElementById('boss-bar-main'), r = m && world.boss.active ? m.getBoundingClientRect() : null;
-    const top = r && r.height > 0 ? r.bottom + 2 : 56;
-    if (Math.abs(top - s.top) > 0.5) { s.top = top; box.current.style.top = `${top.toFixed(1)}px`; }
   });
-  return <div ref={box} data-testid="boss-stack" style={{ display: 'none', position: 'absolute', left: '50%', top: 0, transform: 'translateX(-50%)', width: 'min(20rem, 62vw)', zIndex: 4, pointerEvents: 'none' }}>{ROWS.map((k) => <BossRow key={k} k={k} />)}</div>;
+  return <div ref={box} data-testid="boss-stack" className="boss-stack" style={{ display: 'none' }}>{ROWS.map((k) => <BossRow key={k} k={k} />)}</div>;
 };
 
 /** Small floating bar over each boss's head while 2+ bosses live (the stack tells which is which; this one tells where). */
@@ -85,6 +80,6 @@ const BossFloat: React.FC<{ k: number }> = ({ k }) => {
     if (f !== s.w) { s.w = f; fill.current.style.width = `${Number(f) * 100}%`; }
     const c = layerCol(layer - 1); if (c !== s.col) { s.col = c; fill.current.style.background = c; }
   });
-  return <div ref={root} data-testid="boss-float" style={{ display: 'none', position: 'absolute', left: 0, top: 0, width: '7rem', height: '.5rem', background: 'rgba(0,0,0,.6)', borderRadius: 999, overflow: 'hidden', border: '1px solid rgba(0,0,0,.8)', zIndex: 3, pointerEvents: 'none', willChange: 'transform' }}><div ref={fill} style={{ height: '100%', width: '100%' }} /></div>;
+  return <div ref={root} data-testid="boss-float" style={{ display: 'none', position: 'absolute', left: 0, top: 0, width: '7rem', height: '.5rem', background: 'rgba(0,0,0,.6)', borderRadius: 999, overflow: 'hidden', zIndex: 3, pointerEvents: 'none', willChange: 'transform' }}><div ref={fill} style={{ height: '100%', width: '100%' }} /></div>;
 };
 export const BossFloaters: React.FC = () => <>{ROWS.map((k) => <BossFloat key={k} k={k} />)}</>;

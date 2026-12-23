@@ -48,11 +48,11 @@ export const CaveHud: React.FC = () => {
     if (vig.current) vig.current.style.opacity = deep && k < 0.1 ? String(0.55 + 0.25 * Math.sin(now * 7.4)) : deep && k < 0.25 ? '0.3' : '0';
     if (black.current) black.current.style.opacity = String(cv.dark);
   });
-  const glass = { background: 'rgba(8,10,14,.62)', borderRadius: 18 };
+  const glass = { background: 'rgba(var(--t),.7)', borderRadius: 18 };
   return (
     <div ref={root} className="pointer-events-none" style={{ display: 'none' }} data-testid="cave-hud">
       <div ref={vig} className="fixed inset-0" style={{ opacity: 0, background: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 35%, rgba(40,0,0,.85) 100%)', transition: 'opacity .3s', zIndex: 5 }} />
-      <div className="absolute flex flex-col items-center" style={{ left: '50%', transform: 'translateX(-50%)', top: 'calc(max(.6rem, env(safe-area-inset-top, 0px)) + 3.2rem)', width: 'min(22rem, 62vw)', zIndex: 6 }}>
+      <div className="flex flex-col items-center cave-box">
         <div ref={title} style={{ fontWeight: 800, fontSize: 'clamp(.85rem, 2.6vw, 1.05rem)', color: '#f2d58a', textShadow: '0 1px 3px #000', letterSpacing: '.06em' }} />
         <div ref={sub} style={{ fontSize: 'clamp(.62rem, 2vw, .74rem)', color: '#d8d2c4', textShadow: '0 1px 2px #000' }} />
         <div ref={bar} className="flex items-center gap-2" style={{ ...glass, marginTop: '.3rem', padding: '.25rem .45rem', width: '100%' }} data-testid="lantern-meter">

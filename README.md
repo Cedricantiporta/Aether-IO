@@ -40,3 +40,4 @@ Open the deployed site in Chrome on Android -> menu -> **Add to Home screen**. I
 - 3D models: [KayKit](https://kaylousberg.itch.io/) (CC0)
 - Nature assets: [Kenney](https://kenney.nl/) (CC0)
 - Nature models: [Quaternius](https://quaternius.com/) Stylized Nature MegaKit (CC0)
+- Fonts: Fredoka (c) The Fredoka Project Authors and Nunito (c) The Nunito Project Authors, SIL Open Font License 1.1 (licence texts in `ui/styles/fonts/`)

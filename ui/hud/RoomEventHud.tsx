@@ -61,12 +61,10 @@ export const RoomEventHud: React.FC = () => {
       {/* Darkness twist: only a small circle around the hero stays lit */}
       <div ref={dark} className="absolute inset-0 pointer-events-none" style={{ opacity: 0, transition: 'opacity .8s', zIndex: 2,
         background: 'rgba(2,2,8,.96)' }} />
-      <div ref={box} className="absolute pointer-events-none" data-testid="room-objective" style={{ display: 'none', left: '50%', top: '8.4rem', transform: 'translateX(-50%)', zIndex: 6, textAlign: 'center', minWidth: '16rem' }}>
-        <div ref={title} style={{ fontFamily: 'var(--font-title)', fontWeight: 800, fontSize: '1rem', letterSpacing: '.06em', textShadow: '0 2px 0 #000, 0 0 10px rgba(0,0,0,.8)' }} />
-        <div ref={line} style={{ fontSize: '.78rem', color: '#f4ead2', textShadow: '0 1px 2px #000' }} />
-        <div ref={bar} style={{ display: 'none', margin: '.3rem auto 0', width: '12rem', height: '.4rem', background: 'rgba(0,0,0,.6)', border: '1px solid rgba(255,255,255,.25)' }}>
-          <div ref={fill} style={{ height: '100%', width: '100%' }} />
-        </div>
+      <div ref={box} className="objective" data-testid="room-objective" style={{ display: 'none' }}>
+        <div ref={title} className="objective-title" />
+        <div ref={line} className="objective-line" />
+        <div ref={bar} className="meter" style={{ display: 'none' }}><div ref={fill} /></div>
       </div>
     </>
   );

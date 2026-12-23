@@ -9,6 +9,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { world } from '../../engine/world';
 import { useRaf } from '../hooks/useRaf';
 import { Panel, PanelHead, StatLine } from '../components/Frame';
+import { Tabs } from '../components/Tabs';
+import { heroArt } from '../lib/heroArt';
 import { HERO_ICON } from '../hud/TopBars';
 import { HERO_COLOR, timeMMSS } from '../lib/game';
 import { activeSets, SET_COLOR_DARK } from '../../itemSets';
@@ -22,6 +24,7 @@ export const CharacterSheet: React.FC = () => {
     hero: s.hero, level: s.level, stats: s.stats, equipment: s.equipment, close: s.toggleCharacterSheet, shiftRight: s.isShopOpen,
   })));
   const Icon = HERO_ICON[hero];
+  const solo = useGameStore((s) => !s.isShopOpen && !s.isInventoryOpen);   // alone: a centred window; beside others: a side panel
   const [tab, setTab] = useState<'ATTR' | 'STATS'>('ATTR');
   const ad = useAttrDraft();
   const [alloc, setAlloc] = useState(false);
@@ -55,16 +58,10 @@ export const CharacterSheet: React.FC = () => {
     ['Damage reduction', stats.dmgReduce, pct], ['Poison resist', stats.resPoison, pct], ['Burn resist', stats.resBurn, pct], ['Frost resist', stats.resFrost, pct], ['CC resist', stats.resCC, pct], ['Echo shot', stats.echoEvery, (v: number) => `every ${v}`], ['Extra dashes', stats.dashCharges, (v: number) => `+${v}`],
   ] as [string, number, (v: number) => string][]).filter(([, v]) => v > 0).map(([l, v, f]) => [l, f(v)]);
   const sets = activeSets(equipment);
-  return (
-    <motion.div initial={{ x: '105%' }} animate={{ x: 0 }} exit={{ x: '105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="absolute pe flex side-panel char-side" style={{ right: shiftRight ? '32.5rem' : '.7rem', top: '.7rem', bottom: '.7rem', width: '24rem', zIndex: shiftRight ? 39 : 40 }}>
-      <Panel className="flex flex-col w-full min-h-0">
-        <PanelHead icon={<User size={22} />} title="Character" sub={`${hero} · Level ${level}`} onClose={close} />
-        <div className="cs2-tabs">
-          {(['ATTR', 'STATS'] as const).map((t) => <button key={t} className={`cs2-tab pe ${tab === t ? 'on' : ''}`} onClick={() => { setTab(t); if (t === 'STATS') setAlloc(false); }} data-testid={`char-tab-${t}`}>{t === 'ATTR' ? 'Attributes' : 'Stats'}{t === 'ATTR' && free > 0 && <i className="red-dot" />}</button>)}
-        </div>
-        {tab === 'ATTR' && <AttrTree d={ad} allocOpen={alloc} onAlloc={() => setAlloc((v) => !v)} />}
-        <div className="flex-1 min-h-0 rpg-scroll p-4 flex flex-col gap-3" style={tab === 'ATTR' ? { display: 'none' } : undefined}>
+  const tabs = <Tabs value={tab} onChange={(t) => { setTab(t); if (t === 'STATS') setAlloc(false); }}
+    items={[{ id: 'ATTR' as const, label: 'Attributes', dot: free > 0, testid: 'char-tab-ATTR' }, { id: 'STATS' as const, label: 'Stats', testid: 'char-tab-STATS' }]} />;
+  const statsPane = (
+        <div className="char-stats rpg-scroll" style={tab === 'ATTR' ? { display: 'none' } : undefined}>
           <div className="flex items-center gap-3">
             <div className="rpg-medallion cs-avatar" style={{ width: '4.6rem', height: '4.6rem', ['--mc' as any]: HERO_COLOR[hero] }}><Icon size={32} /></div>
             <div className="flex-1 cs-cp"><span>Combat power</span><b>{calculateTotalCP(stats).toLocaleString()}</b></div>
@@ -75,12 +72,12 @@ export const CharacterSheet: React.FC = () => {
           </div>
           <div data-testid="set-bonuses">
             <div className="rpg-label mb-1.5">Set bonuses</div>
-            {sets.length === 0 && <div className="rpg-frame px-3 py-2 text-[.72rem] text-[var(--text-dim)]">No set pieces equipped. Elites, bosses and chests drop set gear.</div>}
+            {sets.length === 0 && <div className="rpg-frame px-3 py-2 text-[.92rem] text-[var(--text-dim)]">No set pieces equipped. Elites, bosses and chests drop set gear.</div>}
             {sets.map(({ def, count }) => (
               <div key={def.id} className="rpg-frame px-3 py-2 mb-1.5">
-                <div className="flex justify-between"><span className="font-bold text-[.8rem]" style={{ color: SET_COLOR_DARK, fontFamily: 'var(--font-title)' }}>{def.name}</span><span className="rpg-num text-[.75rem]">{count}/6</span></div>
+                <div className="flex justify-between"><span className="font-bold text-[.8rem]" style={{ color: SET_COLOR_DARK, fontFamily: 'var(--font-title)' }}>{def.name}</span><span className="rpg-num text-[.92rem]">{count}/6</span></div>
                 {def.bonuses.map((b) => (
-                  <div key={b.pieces} className="text-[.68rem] leading-snug" style={{ color: count >= b.pieces ? SET_COLOR_DARK : 'var(--text-dim)', opacity: count >= b.pieces ? 1 : 0.65 }}>({b.pieces}) {b.text}</div>
+                  <div key={b.pieces} className="text-[.92rem] leading-snug" style={{ color: count >= b.pieces ? SET_COLOR_DARK : 'var(--text-dim)', opacity: count >= b.pieces ? 1 : 0.65 }}>({b.pieces}) {b.text}</div>
                 ))}
               </div>
             ))}
@@ -90,17 +87,39 @@ export const CharacterSheet: React.FC = () => {
             <div className="grid grid-cols-3 gap-2">
               {([[<Skull size={13} key="k" />, 'Kills', kills], [<Clock size={13} key="t" />, 'Time', time], [<Swords size={13} key="d" />, 'Damage', dmg]] as const).map(([ic, l, r]) => (
                 <div key={l} className="rpg-frame text-center py-2">
-                  <div className="rpg-label !text-[.55rem] flex items-center justify-center gap-1">{ic}{l}</div>
+                  <div className="rpg-label flex items-center justify-center gap-1">{ic}{l}</div>
                   <span ref={r} className="rpg-num text-base text-[var(--gold-light)]">0</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
+  );
+  const head = <PanelHead icon={<User size={24} />} title="Hero" sub={`${hero} · Level ${level}`} onClose={close} tabs={solo ? tabs : undefined} />;
+  if (solo) return (
+    <motion.div key="solo" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .97 }} transition={{ duration: .16 }}
+      className="win-shade pe" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <Panel className="win win-char">
+        {head}
+        <div className={`char-body ${tab === 'ATTR' ? 'two' : ''}`}>
+          {tab === 'ATTR' && <><AttrTree d={ad} allocOpen onAlloc={() => {}} /><AttrAlloc d={ad} /></>}
+          {statsPane}
+        </div>
+      </Panel>
+    </motion.div>
+  );
+  return (
+    <motion.div key="side" initial={{ x: '105%' }} animate={{ x: 0 }} exit={{ x: '105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      className="side-panel char-side pe" style={shiftRight ? { right: '32.5rem', zIndex: 39 } : undefined}>
+      <Panel className="win">
+        {head}
+        {tabs}
+        {tab === 'ATTR' && <AttrTree d={ad} allocOpen={alloc} onAlloc={() => setAlloc((v) => !v)} />}
+        {statsPane}
       </Panel>
       {tab === 'ATTR' && alloc && present && (
         <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} className="ax-pop pe">
-          <Panel className="flex flex-col h-full min-h-0">
+          <Panel className="win">
             <PanelHead icon={<Plus size={20} />} title="Allocate" onClose={() => setAlloc(false)} />
             <AttrAlloc d={ad} />
           </Panel>
@@ -157,13 +176,12 @@ type AttrDraft = ReturnType<typeof useAttrDraft>;
 
 const AttrTree: React.FC<{ d: AttrDraft; onAlloc: () => void; allocOpen: boolean }> = ({ d, onAlloc, allocOpen }) => {
   const { hero, lv, saved, gold, draft, sel, setSel, left, prev, resetAttrs } = d;
-  const Icon = HERO_ICON[hero];
   const cost = ATTR_RESET_GOLD * GOLD_SCALE;
   const name = activeChar()?.name ?? HERO_META[hero].title;
   return (
     <div className="ax flex-1 min-h-0 rpg-scroll" data-testid="attr-tree">
       <section className="ax-left">
-        <div className="ax-crest" style={{ ['--mc' as any]: HERO_COLOR[hero] }}><Icon size={30} /></div>
+        <img className="ax-hero" src={heroArt(hero)} alt="" draggable={false} />
         <div className="ax-name">{name}</div>
         <div className="ax-lv">Lv. {lv}</div>
         <div className="ax-sum">
@@ -239,4 +257,3 @@ const AttrAlloc: React.FC<{ d: AttrDraft }> = ({ d }) => {
     </div>
   );
 };
-const ATTR_PER = '+2';

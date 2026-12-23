@@ -6,7 +6,7 @@ import { useRaf } from '../hooks/useRaf';
 const LAYER_COL = ['#e0453b', '#f08a2c', '#f2cf3a', '#5cc85e', '#46a8ff', '#a27bff', '#ff7bd0'];
 export const layerCol = (i: number): string => LAYER_COL[i % LAYER_COL.length];
 
-/** Ornate wide boss bar with skull ends, phase pips and a delayed white damage trail.
+/** Boss bar: name, wide health bar with its layer count, stagger / interrupt meters, phase dots and a delayed damage trail.
  *  `illusion` = index of a Void Herald illusion: the same bar (name, X/X, pips) over the decoy, to confuse the player. */
 export const BossBar: React.FC<{ illusion?: number }> = ({ illusion }) => {
   const root = useRef<HTMLDivElement>(null);
@@ -37,14 +37,9 @@ export const BossBar: React.FC<{ illusion?: number }> = ({ illusion }) => {
     }
     if (!on) return;
     if (I && !I.onScreen) { if (root.current) root.current.style.opacity = '0'; return; }
-    // (owner) the real boss bar is docked top-centre under the gold / gems row; the Herald's illusion bars still float over the decoys
-    if (root.current && !I) {
-      const r = root.current;
-      r.style.transform = `translate(${(window.innerWidth / 2 - r.offsetWidth / 2).toFixed(1)}px, var(--bb-top, 3.3rem))`;
-      r.style.opacity = '1';
-    } else if (root.current) {   // illusions: anchored above the decoy's head (clamped inside the screen)
+    // the Herald's illusion bars float over the decoys (the real bar lives in the HUD's top-centre stack)
+    if (root.current && I) {
       const r = root.current, W = window.innerWidth, H = window.innerHeight, hw = r.offsetWidth / 2;
-      // off screen (or no anchor yet): parked top-centre, under the depth tracker
       const x = b.onScreen ? Math.min(W - hw - 8, Math.max(hw + 8, b.sx)) : W / 2;
       const y = b.onScreen ? Math.min(H - 40, Math.max(r.offsetHeight + 150, b.sy)) : r.offsetHeight + 150;
       r.style.transform = `translate(${(x - hw).toFixed(1)}px, ${(y - r.offsetHeight).toFixed(1)}px)`;
@@ -64,8 +59,8 @@ export const BossBar: React.FC<{ illusion?: number }> = ({ illusion }) => {
       s.layer = layer;
       if (L > 1) {
         if (hp.current) hp.current.style.background = layerCol(layer - 1);
-        if (track.current) { if (layer > 1) track.current.style.setProperty('background', layerCol(layer - 2), 'important'); else track.current.style.removeProperty('background'); }   // (index.css forces the track background with !important)
-        if (lay.current) { lay.current.textContent = `x${layer}`; lay.current.style.display = 'inline'; lay.current.style.color = layerCol(layer - 1); }
+        if (track.current) { if (layer > 1) track.current.style.setProperty('background', layerCol(layer - 2), 'important'); else track.current.style.removeProperty('background'); }   // (beats the stylesheet's track colour)
+        if (lay.current) { lay.current.textContent = `x${layer}`; lay.current.style.display = 'inline'; lay.current.style.color = '#fff'; }
       } else if (lay.current) lay.current.style.display = 'none';
     }
     const fs = f.toFixed(4);
@@ -105,12 +100,9 @@ export const BossBar: React.FC<{ illusion?: number }> = ({ illusion }) => {
   });
 
   return (
-    <div ref={root} style={{ display: 'none', position: 'absolute', left: 0, top: 0, width: illusion === undefined ? 'min(26rem, 72vw)' : '10.5rem', zIndex: 4, pointerEvents: 'none', willChange: 'transform' }} id={illusion === undefined ? 'boss-bar-main' : undefined} data-testid={illusion === undefined ? 'boss-bar' : 'boss-bar-illusion'} className={`bb-slim${illusion === undefined ? ' bb-top' : ''}`}>
-      <div ref={abil} data-testid="boss-ability" className="text-center rpg-title" style={{ opacity: 0, transition: 'opacity .15s, transform .15s', fontSize: '1.15rem', letterSpacing: '.18em', color: '#ffe27a', textShadow: '0 0 12px #ff8a00, 0 2px 0 #000', marginBottom: '.2rem', height: '1.4rem' }} />
-      <div className="bb-name text-center leading-none">
-        <span ref={name} className="bb-n" /><span ref={title} className="bb-t" />
-      </div>
-      {/* (owner, reference) long thin bar with diamond end caps, dark red fill, centred value, bright edge at the fill end */}
+    <div ref={root} style={{ display: 'none' }} id={illusion === undefined ? 'boss-bar-main' : undefined} data-testid={illusion === undefined ? 'boss-bar' : 'boss-bar-illusion'} className={`bb-slim ${illusion === undefined ? 'bb-top' : 'bb-decoy'}`}>
+      <div ref={abil} data-testid="boss-ability" className="bb-ability" style={{ opacity: 0 }} />
+      <div className="bb-name"><span ref={name} className="bb-n" /><span ref={title} className="bb-t" /></div>
       <div className="bb-bar">
         <div ref={shRow} className="bb-shield" data-testid="boss-shield" style={{ visibility: 'hidden' }}>
           <div ref={shFill} className="bb-shield-fill" style={{ width: '0%' }} />
@@ -118,27 +110,16 @@ export const BossBar: React.FC<{ illusion?: number }> = ({ illusion }) => {
         <div ref={track} className="bb-track">
           <div ref={trail} className="bb-trail" style={{ width: '100%' }} />
           <div ref={hp} className="bb-fill" style={{ width: '100%' }} />
-          <div className="bb-val rpg-num"><span ref={lay} style={{ display: 'none', fontWeight: 800, marginRight: '.45rem' }} /><span ref={val} /></div>
-        </div>
-        {/* (owner: a slim bar, a bit bigger than a monster's, with a solid monster icon on the left) */}
-        <svg className="bb-ic" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M12 2C6.9 2 3 5.7 3 10.4c0 2.7 1.3 5 3.4 6.5V20c0 1.1.9 2 2 2h1.1v-2.4h1.4V22h2.2v-2.4h1.4V22h1.1c1.1 0 2-.9 2-2v-3.1c2.1-1.5 3.4-3.8 3.4-6.5C21 5.7 17.1 2 12 2zm-3.6 11.2a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zm7.2 0a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2z" /></svg>
-      </div>
-      <div className="relative mx-auto mt-1" style={{ width: '70%', height: '.5rem', background: 'rgba(0,0,0,.35)', borderRadius: 999, overflow: 'hidden' }} title="Stagger">
-        <div ref={stag} data-testid="stagger-bar" style={{ width: '0%', height: '100%', background: '#fff6e0', borderRadius: 999 }} />
-      </div>
-      <div ref={intRow} data-testid="boss-interrupt" style={{ opacity: 0, transition: 'opacity .15s' }}>
-        <div className="text-center" style={{ fontSize: '.6rem', fontWeight: 700, color: '#bfe8ff', marginTop: '.2rem' }}><span ref={intLbl} /></div>
-        <div className="relative mx-auto" style={{ width: '70%', height: '.45rem', background: 'rgba(0,0,0,.35)', borderRadius: 999, overflow: 'hidden' }}>
-          <div ref={intFill} data-testid="interrupt-bar" style={{ width: '0%', height: '100%', background: '#7fd3ff', borderRadius: 999 }} />
+          <div className="bb-val"><span ref={val} /><span ref={lay} className="bb-layers" style={{ display: 'none' }} /></div>
         </div>
       </div>
-      <div ref={stagLbl} className="text-center rpg-label !text-[.6rem]" style={{ color: '#ffd23a', opacity: 0, letterSpacing: '.3em' }}>STAGGERED</div>
-      <div className="flex justify-center gap-2 mt-1">
-        {[0, 1, 2].map((i) => (
-          <i key={i} ref={(el) => { pips.current[i] = el; }} data-on="0" className="boss-pip" />
-        ))}
+      <div className="meter bb-stagger" title="Stagger"><div ref={stag} data-testid="stagger-bar" style={{ width: '0%', background: '#fff6e0' }} /></div>
+      <div ref={intRow} className="bb-interrupt" data-testid="boss-interrupt" style={{ opacity: 0 }}>
+        <span ref={intLbl} />
+        <div className="meter"><div ref={intFill} data-testid="interrupt-bar" style={{ width: '0%', background: '#7fd3ff' }} /></div>
       </div>
-      <style>{`.boss-pip{width:.7rem;height:.7rem;transform:rotate(45deg);border:2px solid #0d0703;background:#2a1c10}.boss-pip[data-on='1']{background:linear-gradient(135deg,#ffb3aa,#d6252b);box-shadow:0 0 8px #ff4a3a}`}</style>
+      <div ref={stagLbl} className="bb-staggered" style={{ opacity: 0 }}>Staggered</div>
+      <div className="bb-pips">{[0, 1, 2].map((i) => <i key={i} ref={(el) => { pips.current[i] = el; }} data-on="0" className="boss-pip" />)}</div>
     </div>
   );
 };

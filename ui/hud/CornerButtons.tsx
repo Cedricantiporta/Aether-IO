@@ -30,7 +30,7 @@ export const CornerButtons: React.FC = () => {
     <div className="corner-btns pe" data-testid="corner-btns">
       <button className={`cb cb-big ${auto ? 'on' : ''}`} data-testid="cb-auto" aria-label="Auto battle" {...tip(<SimpleTip title="Auto battle" sub="Toggle (no hotkey)" body="Fights enemies in reach and casts ready skills by itself (chasing: see Settings)." />)}
         onClick={() => { world.autoBattle.on = !world.autoBattle.on; last.current = world.autoBattle.on; setAuto(last.current); }}>
-        <span className="cb-ic-wrap"><SpinRing on={auto} /><Swords size={16} /></span><span className="cb-auto">AUTO</span>
+        <span className="cb-ic-wrap"><SpinRing on={auto} /><Swords size={18} /></span><span className="cb-auto">Auto</span>
       </button>
     </div>
   );

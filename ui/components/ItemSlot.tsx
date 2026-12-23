@@ -56,7 +56,7 @@ export const ItemSlot: React.FC<Props> = ({
     <>
       {item && isGear(item) && gradeOf(item) === 'HIGH' && <span className="slot-highglow" data-testid="grade-badge" title="High grade" style={{ ['--hg' as any]: HIGH_GLOW[item.rarity] ?? '#ffffff' }} />}
       {item ? <span className="slot-icon" style={otherClass ? { opacity: 0.55, filter: 'saturate(.6)' } : undefined}><ItemIcon item={item} size={iconSize} /></span>
-        : emptyLabel ? <span className="rpg-label !text-[.55rem] opacity-70 text-center leading-tight">{emptyLabel}</span> : fluid ? <span className="slot-plus-faint">+</span> : null}
+        : emptyLabel ? <span className="rpg-label opacity-70 text-center leading-tight">{emptyLabel}</span> : fluid ? <span className="slot-plus-faint">+</span> : null}
       {item && q > 1 && <span className="slot-qty">{q}</span>}
       {item && item.type === 'PET' && tooltip !== 'buy' && <span className="slot-plus" data-testid="pet-lv-badge" style={petStage(item) > 1 ? { color: petStage(item) > 2 ? '#d8a8ff' : '#ffe08a' } : undefined}>Lv {petLv(item)}</span>}
       {item && item.type === 'PET' && tooltip !== 'buy' && petStars(item) > 0 && <span data-testid="pet-stars" style={{ position: 'absolute', left: 3, bottom: 1, fontSize: '.6rem', lineHeight: 1, color: '#ffc928', textShadow: '0 1px 0 rgba(0,0,0,.35)', pointerEvents: 'none' }}>{'★'.repeat(petStars(item))}</span>}
