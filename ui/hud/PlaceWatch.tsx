@@ -1,5 +1,5 @@
 // Writes where the hero is onto <html> for the stylesheets: --t (the glass tint of the place), data-fight (enemies alive /
-// boss / objective running) and data-town. Checked a few times a second; the DOM is only touched when something changes.
+// boss / objective running, cave floors below the first), data-town and data-area. Checked a few times a second; the DOM is only touched when something changes.
 import React, { useEffect, useRef } from 'react';
 import { world } from '../../engine/world';
 import { BIOMES } from '../../engine/roomDefs';
@@ -30,7 +30,7 @@ function hostileNear(): boolean {
 }
 
 export const PlaceWatch: React.FC = () => {
-  const last = useRef({ t: '', f: '', town: '' });
+  const last = useRef({ t: '', f: '', town: '', area: '' });
   useEffect(() => {
     const root = document.documentElement;
     const tick = () => {
@@ -42,12 +42,14 @@ export const PlaceWatch: React.FC = () => {
         fight = world.boss.active || d.phase === 'FIGHT' || (d.phase === 'LEAVING' && last.current.f === '1');
       } else {
         tint = AREA_TINT[world.village.area] ?? TOWN;
-        fight = hostileNear();
+        fight = (world.village.area === 'CAVE' && world.village.cave.floor > 1) || hostileNear();
       }
       const l = last.current, f = fight ? '1' : '0', tn = town ? '1' : '0';
       if (tint !== l.t) { l.t = tint; root.style.setProperty('--t', tint); }
       if (f !== l.f) { l.f = f; root.dataset.fight = f; }
       if (tn !== l.town) { l.town = tn; root.dataset.town = tn; }
+      const area = world.village.area;
+      if (area !== l.area) { l.area = area; root.dataset.area = area; }
     };
     tick();
     const id = window.setInterval(tick, 250);
