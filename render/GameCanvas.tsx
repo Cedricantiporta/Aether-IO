@@ -36,6 +36,7 @@ function FrameDriver({ q }: { q: QualityCfg }) {
 
   useEffect(() => {
     let raf = 0, last = 0, winStart = 0, frames = 0, jsAcc = 0, bad = 0, good = 0;
+    let resize = false;   // a resize clears the canvas: do it right before a draw, never after one (that showed a black frame)
     setAdaptiveLevel(0);
     const apply = () => {
       const st = useGameStore.getState().settings;
@@ -56,6 +57,7 @@ function FrameDriver({ q }: { q: QualityCfg }) {
       const dtMs = t - last;
       last = iv ? t - ((t - last) % iv) : t;
       const t0 = performance.now();
+      if (resize) { resize = false; apply(); }
       advance(t / 1000);
       jsAcc += performance.now() - t0;
       frames++;
@@ -69,14 +71,14 @@ function FrameDriver({ q }: { q: QualityCfg }) {
         const playing = useGameStore.getState().status === 'PLAYING';
         if (st.autoQuality && playing) {
           if (fps < target * 0.82) { bad++; good = 0; } else if (fps > target * 0.95) { good++; bad = 0; } else { bad = 0; good = 0; }
-          if (bad >= 2 && adaptive.level < 3) { setAdaptiveLevel(adaptive.level + 1); bad = 0; apply(); }
-          else if (good >= 4 && adaptive.level > 0) { setAdaptiveLevel(adaptive.level - 1); good = 0; apply(); }
+          if (bad >= 2 && adaptive.level < 3) { setAdaptiveLevel(adaptive.level + 1); bad = 0; resize = true; }
+          else if (good >= 4 && adaptive.level > 0) { setAdaptiveLevel(adaptive.level - 1); good = 0; resize = true; }
         }
         frames = 0; jsAcc = 0; winStart = t;
       }
     };
     raf = requestAnimationFrame(loop);
-    const unsub = useGameStore.subscribe((s, p) => { if (s.settings.autoQuality !== p.settings.autoQuality) { if (!s.settings.autoQuality) setAdaptiveLevel(0); apply(); } });
+    const unsub = useGameStore.subscribe((s, p) => { if (s.settings.autoQuality !== p.settings.autoQuality) { if (!s.settings.autoQuality) setAdaptiveLevel(0); resize = true; } });
     return () => { cancelAnimationFrame(raf); unsub(); };
   }, [advance, setDpr, gl, q]);
   return null;

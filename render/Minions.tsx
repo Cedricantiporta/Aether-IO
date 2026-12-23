@@ -8,7 +8,8 @@ import { world } from '../engine/world';
 import { GB, litMat } from './util';
 import { CELL, pushHalo } from './fx';
 
-import { darkKnightDef, darkDragonDef } from './darkLegionRig';
+import { darkKnightDef } from './darkLegionRig';
+import { darkWyrmDef } from './wyrmRig';
 import { kitRig, useSkeletonKit } from './skeletonKit';
 import { BONE, BONE2, glowOf, sub, skeletonDef, type V3, type RigDef } from './skeletonRig';
 
@@ -66,7 +67,7 @@ export function Minions({ pool = world.minions as unknown as typeof world.ghostM
     const bone = skel ? tinted(0xcbbcff) : mat, plum = skel ? tinted(0x7c68c0) : mat;
     const sk = (v: 'W' | 'M' | 'A') => (skel ? kitRig(skel, v, '#c27cff') : skeletonDef(v));
     const soul = new MeshBasicMaterial({ color: 0xe2b8ff, toneMapped: false });   // brighter than the golem's glow: the summons' eyes are small
-    const defs = [sk('W'), sk('M'), golemDef(), sk('A'), skel ? kitRig(skel, 'D', '#c27cff') : darkKnightDef(), darkDragonDef()];
+    const defs = [sk('W'), sk('M'), golemDef(), sk('A'), skel ? kitRig(skel, 'D', '#c27cff') : darkKnightDef(), darkWyrmDef()];
     const mats = [bone, bone, mat, bone, plum, mat];
     const barBg = new MeshBasicMaterial({ color: 0x140c1c, transparent: true, opacity: 0.8, depthTest: false, side: DoubleSide });
     const barFg = new MeshBasicMaterial({ color: 0xb48cff, depthTest: false, side: DoubleSide });

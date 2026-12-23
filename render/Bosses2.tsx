@@ -18,6 +18,8 @@ import { GB, TAU, clamp, damp } from './util';
 import { WarMachine } from './WarMachine';
 import { ENEMY_DEFS } from '../engine/enemyDefs';
 import { makeBossMats, useBossRig } from './bossKit';
+import { useBossActor } from './bossActor';
+import { warlordAnim } from './warlordAnim';
 import { blade, limb, lump, spike } from './bossShapes';
 
 /** creature-kit piece per boss (render/bossKit.tsx). EMPTY on purpose (owner 2026-10-25: the kit versions read as round baby toys): Elderroot, the Hydra body, Ignar and the Void Herald
@@ -343,6 +345,7 @@ function Boss2({ kind, decoy = -1 }: { kind: EnemyKind; decoy?: number }) {   //
   const wing = useMemo<{ skin: BufferGeometry; bones: BufferGeometry; glow?: BufferGeometry } | null>(() => (kind === 'BOSS_WARLORD' ? buildDevilWing() : kind === 'BOSS_VOID' ? buildVoidWing() : null), [kind]);
   const wingMat = useMemo(() => new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0, side: DoubleSide, emissive: new Color(kind === 'BOSS_VOID' ? '#3b0f6e' : '#5a0c12'), emissiveIntensity: kind === 'BOSS_VOID' ? 0.9 : 0.7 }), [kind]);
   const km = useMemo(() => makeBossMats(), []), rig2 = useBossRig(KIT_PIECE[kind] || '', km);
+  const actor = useBossActor(kind === 'BOSS_WARLORD' ? 'warlord' : null);   // Ignar is a real model (render/bossModels.ts); the rig below is the fallback
   const ring = useRef<Mesh>(null!), ring2 = useRef<Mesh>(null!);
   const ringGeo = useMemo(() => new RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2), []), ring2Geo = useMemo(() => new RingGeometry(0.93, 0.975, 48, 1).rotateX(-Math.PI / 2), []);
   const ringMat = useMemo(() => new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide }), []);
@@ -435,6 +438,8 @@ function Boss2({ kind, decoy = -1 }: { kind: EnemyKind; decoy?: number }) {   //
       }
     }
 
+    if (actor) warlordAnim(actor, e, dt, mats.lit, s.dy);
+
     if (rig2 && kw.current) {   // creature-kit joints follow the same targets as the old rig
       const J = rig2.J, K = J.armL;
       kw.current.scale.setScalar(e.scale / ENEMY_DEFS[kind].scale / sc / big);
@@ -483,7 +488,8 @@ function Boss2({ kind, decoy = -1 }: { kind: EnemyKind; decoy?: number }) {   //
         </group>
       ))}
       {rig2 && <group ref={kb}><group ref={kw}><primitive object={rig2.root} /></group></group>}
-      <group visible={!rig2}>
+      {actor && <primitive object={actor.mesh} />}
+      <group visible={!rig2 && !actor}>
       <group ref={body}>
         <mesh geometry={rig.body} material={mats.lit} castShadow />
         <mesh geometry={rig.glow} material={mats.glow} />

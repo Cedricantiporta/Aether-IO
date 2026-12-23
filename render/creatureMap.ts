@@ -75,3 +75,11 @@ export const PET_KIT: Record<string, PetKitCfg> = {
   pet_leviathan: { piece: 'pet_leviathan', arch: 'float', scale: 0.75, hover: 1.5 },
   pet_demigod: { piece: 'pet_demigod', arch: 'float', scale: 1.1, hover: 1.5 },
 };
+
+/** Pets drawn from real CC0 models (public/models/creatures/pets_v1.bin, art/tools/bake_pets.mjs): world height of the whole
+ *  model before the pet size / growth multipliers. Ids not listed (fairy, turtle) keep the creature kit piece above;
+ *  the listed ones use it only until the asset is in. Motion (hover etc.) still comes from PET_KIT. */
+export const PET_SKIN_HEIGHT: Record<string, number> = {
+  pet_blob: 1.1, pet_bat: 1.15, pet_wolf: 1.15, pet_dragon: 1.25, pet_rock: 1.15, pet_golem: 1.75, pet_phoenix: 1.2,
+  pet_fox: 1.25, pet_owl: 1.2, pet_mimic: 1.2, pet_sprite: 1.2, pet_shadowcat: 1.3, pet_crystal: 1.8, pet_leviathan: 1.05, pet_demigod: 1.35,
+};

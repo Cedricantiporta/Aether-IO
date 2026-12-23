@@ -14,6 +14,7 @@ import { MELEE_WINDUP, meleeT, strikeT, windK } from '../engine/systems/enemies'
 import type { Enemy, EnemyKind } from '../engine/types';
 import type { ModelDef, Part } from './enemyModels';
 import { makeBow } from './weapons';
+import { kingDrawnApart } from './bossModels';
 import { MONSTER_SKIN, type MonsterSkin } from './monsterMap';
 import { boneAnchor, bonePoint, clipFrame, loadSkinnedAsset, makeSkinned, type ClipName, type Frame, type SkinnedAsset, type SkinnedModel } from './skinnedInstances';
 
@@ -146,6 +147,7 @@ function skinDef(kind: EnemyKind, cfg: MonsterSkin, model: SkinnedModel): ModelD
       if (cfg.hop && !dying && !hold) { const h = Math.max(0, Math.sin(e.animT * 5)); dy += h * 0.28 / H; sy = 1 + h * 0.08; sx *= 1 - h * 0.05; }
       if (kind === 'BOMBER' && e.state === 'WINDUP') { const k = windK(e, 1); sx *= 1 + 0.22 * k + Math.sin(e.stateT * 40) * 0.04; sy = 1 + 0.18 * k; }
       P.sc *= inv * H;
+      if (kind === 'SPLITTER' && kingDrawnApart(e)) P.sc = 0;   // the Slime King has his own model (render/RealBosses.tsx)
       P.downLift = 0.36 / H;
       P.body(dy, pitch, 0, sx, sy);
       P.own(0);

@@ -1,5 +1,6 @@
-// Companion pets: one procedural model per pet id.
-import React, { useMemo, useRef, useSyncExternalStore } from 'react';
+// Companion pets: per pet id a real animated model (render/petSkin.ts), else the creature kit piece, else the old
+// procedural parts below (which also hold each pet's behaviour: hop / trail / halo).
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { liftAt } from './lift';
 import { useFrame } from '@react-three/fiber';
 import { BufferGeometry, Material, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, DoubleSide, Vector3 } from 'three';
@@ -13,14 +14,17 @@ import { CELL, FX, embers, pushHalo, smokePuff } from './fx';
 import { GB, TAU, damp } from './util';
 import { isLobbyStatus } from './CameraRig';
 import { PET_STAGE_SCALE, petSizeBonus } from '../petGrowth';
-import { PET_KIT, type PetKitCfg } from './creatureMap';   // creature kit v1 (docs/CREATURE_PLAN.md): the pets' models
+import { PET_KIT, PET_SKIN_HEIGHT, type PetKitCfg } from './creatureMap';   // creature kit v1 (docs/CREATURE_PLAN.md): the pets' models
 import { animateRig, makeRig, useCreatureKit, type CreatureKit } from './creatureKit';
+import { makePetSkin, usePetAsset, type PetSkin } from './petSkin';
+import type { ClipName, SkinnedAsset, SkinnedModel } from './skinnedInstances';
 
 interface PetPart { geo: BufferGeometry; mat: MatKey; tint?: number }
 interface PetDef {
   body?: BufferGeometry; parts?: PetPart[]; glow?: BufferGeometry;
   wing?: { geo: BufferGeometry; glow?: boolean; up?: boolean; mat?: MatKey; pivot: [number, number, number]; speed: number; amp: number };
   legs?: { geo: BufferGeometry; pivots: [number, number, number][] };
+  /** real animated model (replaces everything above and below) */ skin?: SkinnedModel;
   /** creature kit model (replaces the procedural parts / wings / legs above) */ kit?: { data: CreatureKit; cfg: PetKitCfg };
   hover: number; scale: number; hop?: boolean; trail?: 'fire' | 'sparkle' | 'wisp' | 'fairy' | 'ghost'; halo?: [number, number, number, number];
 }
@@ -209,9 +213,14 @@ function petMat(kind: MatKey, id: string, tint = 0xffffff): Material {
   return m;
 }
 const DEF_CACHE = new Map<string, PetDef | null>();
-function getDef(id: string, kit: CreatureKit | null = null): PetDef | null {
+function getDef(id: string, kit: CreatureKit | null = null, asset: SkinnedAsset | null = null): PetDef | null {
   if (!DEF_CACHE.has(id)) DEF_CACHE.set(id, DEFS[id] ? DEFS[id]() : null);
-  const base = DEF_CACHE.get(id)!, k = PET_KIT[id];
+  const base = DEF_CACHE.get(id)!, k = PET_KIT[id], model = asset?.models[id];
+  if (base && k && model) {
+    let d = SKIN_DEFS.get(id);
+    if (!d) SKIN_DEFS.set(id, (d = { hover: k.hover, scale: PET_SKIN_HEIGHT[id] ?? 1.2, hop: base.hop, trail: base.trail, halo: base.halo && [base.halo[0] * 0.6, base.halo[1] * 0.7, base.halo[2] * 0.7, base.halo[3] * 0.7], skin: model }));
+    return d;
+  }
   if (!base || !kit || !k || !kit.P[k.piece]) return base;
   // creature kit model: keeps the old def's behaviour (hop / trail / halo), swaps the body + sizes
   const key = id + '#kit';
@@ -219,6 +228,12 @@ function getDef(id: string, kit: CreatureKit | null = null): PetDef | null {
   return KIT_DEFS.get(key)!;
 }
 const KIT_DEFS = new Map<string, PetDef>();
+const SKIN_DEFS = new Map<string, PetDef>();
+function useSkin(def: PetDef, cast: boolean): PetSkin | null {
+  const skin = useMemo(() => (def.skin ? makePetSkin(def.skin, cast) : null), [def, cast]);
+  useEffect(() => () => skin?.dispose(), [skin]);
+  return skin;
+}
 function useRig(def: PetDef, cast: boolean) {
   return useMemo(() => (def.kit ? makeRig(def.kit.data, def.kit.cfg.piece, def.kit.cfg.arch, cast, def.kit.cfg.flap, def.kit.cfg.amp) : null), [def, cast]);
 }
@@ -235,8 +250,8 @@ function PetMeshes({ def, id, cast }: { def: PetDef; id: string; cast?: boolean 
 /** The co-op partner's pet (the real model, from the id they send); a pet the partner has but we can't resolve stays the wisp in Minions.tsx. */
 export function GhostPet() {
   const id = useSyncExternalStore((cb) => { const t = setInterval(cb, 500); return () => clearInterval(t); }, () => (world.ghostPet.on ? world.ghostPet.id : ''));
-  const kit = useCreatureKit();
-  const def = useMemo(() => (id ? getDef(id, kit) : null), [id, kit]);
+  const kit = useCreatureKit(), asset = usePetAsset();
+  const def = useMemo(() => (id ? getDef(id, kit, asset) : null), [id, kit, asset]);
   if (!def) return null;
   return <><PetActor key={id} id={id} def={def} ghost /><GhostPetFx /></>;
 }
@@ -248,8 +263,8 @@ export function Pet() {
     if (!p) return '';
     return DEFS[p.id] ? p.id : (PETS_POOL.find((x) => x.name === p.name)?.id ?? '');
   });
-  const kit = useCreatureKit();
-  const def = useMemo(() => getDef(id, kit), [id, kit]);
+  const kit = useCreatureKit(), asset = usePetAsset();
+  const def = useMemo(() => getDef(id, kit, asset), [id, kit, asset]);
   if (!def) return null;
   return <><PetActor key={id} id={id} def={def} /><PetFx /></>;
 }
@@ -321,16 +336,18 @@ function GhostPetFx() {
 
 /** Standalone showcase model (no world access): bobs, flaps wings, hops and turns slowly. For UI previews. */
 export function PetModel({ id }: { id: string }) {
-  const kit = useCreatureKit();
-  const def = useMemo(() => getDef(id, kit), [id, kit]);
+  const kit = useCreatureKit(), asset = usePetAsset();
+  const def = useMemo(() => getDef(id, kit, asset), [id, kit, asset]);
   const root = useRef<Group>(null!), model = useRef<Group>(null!), wL = useRef<Group>(null!), wR = useRef<Group>(null!);
   const legs = useRef<Group[]>([]);
   const lit = petMat('lit', id), glow = petMat('glow', id);
   const rig = useRig(def ?? ({ hover: 0, scale: 1 } as PetDef), false);
-  useFrame(({ clock }) => {
+  const skin = useSkin(def ?? ({ hover: 0, scale: 1 } as PetDef), false);
+  useFrame(({ clock }, dt) => {
     if (!def) return;
     const t = clock.elapsedTime;
     if (rig) animateRig(rig, t, 0.5, t * 8, 0);
+    if (skin) skin.play('idle', t / def.skin!.clips.idle!.dur, true, dt);
     root.current.rotation.y = t * 0.6;
     let y = def.hover + (def.hover > 0.2 ? Math.sin(t * 3) * 0.12 : 0), sq = 1;
     if (def.hop) { const h = Math.max(0, Math.sin(t * 5)) * 0.3; y += h; sq = 1 + h * 0.25; }
@@ -346,6 +363,7 @@ export function PetModel({ id }: { id: string }) {
     <group ref={root}>
       <group ref={model}>
         {rig && <primitive object={rig.root} />}
+        {skin && <primitive object={skin.mesh} />}
         <PetMeshes def={def} id={id} />
         {w && <>
           <group ref={wR} position={w.pivot}><mesh geometry={w.geo} material={w.mat ? petMat(w.mat, id) : w.glow ? glow : lit} /></group>
@@ -366,10 +384,11 @@ function PetActor({ id, def, ghost }: { id: string; def: PetDef; ghost?: boolean
   const legs = useRef<Group[]>([]);
   const lit = petMat('lit', id), glow = petMat('glow', id);
   const rig = useRig(def, true);
+  const skin = useSkin(def, true);
   const prof = useMemo(() => getPetProfile(PETS_POOL.find((x) => x.id === id)?.name), [id]);
   const size = prof.size;
   const animK = 0.55 + 0.45 * prof.moveSpeed; // slower pets hop/flap/trot slower
-  const S = useRef({ prev: new Vector3(), speed: 0, init: false, yaw: 0, t: 0, phase: 0 });
+  const S = useRef({ prev: new Vector3(), speed: 0, init: false, yaw: 0, t: 0, phase: 0, cycle: 0 });
   const carryG = useRef<Group>(null!);
   const carryMat = useMemo(() => new MeshBasicMaterial({ color: new Color(2, 2, 2), toneMapped: false }), []);
   useFrame(({ clock }, dtRaw) => {
@@ -400,9 +419,21 @@ function PetActor({ id, def, ghost }: { id: string; def: PetDef; ghost?: boolean
     const a = pet.attackT; // 1 -> 0 after a strike: stretch forward then settle
     const hx = def.hop ? 1.05 - (sq - 1) * 0.5 : 1;
     const S0 = def.scale * size * gs;
-    model.current.scale.set(S0 * hx * (1 - 0.15 * a), S0 * sq * (1 - 0.1 * a), S0 * hx * (1 + 0.45 * a));
+    const st = skin ? 0.35 : 1;   // the real models have their own attack clip: only a hint of the old stretch
+    model.current.scale.set(S0 * hx * (1 - 0.15 * a * st), S0 * sq * (1 - 0.1 * a * st), S0 * hx * (1 + 0.45 * a * st));
     model.current.position.z = a * 0.7 * size;
-    model.current.rotation.x = (def.hover > 0.2 ? moving * 0.2 : 0) + a * 0.35;
+    model.current.rotation.x = (def.hover > 0.2 ? moving * 0.2 : 0) + a * 0.35 * st;
+    if (skin) {
+      // clip by behaviour: strike > happy (fetched something) > run / walk > idle. Feet keep pace with the ground speed.
+      const cl = def.skin!.clips;
+      const clip: ClipName = a > 0.02 ? 'attack' : moving > 0.25 ? (s.speed > 4 && cl.run ? 'run' : 'move') : (pet.sparkT > 0 || pet.carryT > 0.6) && cl.happy ? 'happy' : 'idle';
+      const c = cl[clip] ?? cl.idle!;
+      const rate = clip === 'move' || clip === 'run'
+        ? (c.stride ? Math.min(2.6, s.speed / (c.stride * S0 / def.skin!.size.top!)) : (1 + moving * 0.8) / c.dur)
+        : animK / c.dur;
+      s.cycle += dt * rate;
+      skin.play(clip, clip === 'attack' ? 1 - a : s.cycle, clip !== 'attack', dt);
+    }
     if (rig) animateRig(rig, t, moving, s.phase * 12, a);
     if (def.wing && wL.current) { const f = Math.sin(s.phase * def.wing.speed) * def.wing.amp * (1 + moving * 0.3); const u = def.wing.up ? -1 : 1; wL.current.rotation.z = u * (f + 0.2); wR.current.rotation.z = -u * (f + 0.2); }
     for (let i = 0; i < legs.current.length; i++) if (legs.current[i]) legs.current[i].rotation.x = Math.sin(s.phase * 12 + (i % 2) * Math.PI + (i > 1 ? 1.5 : 0)) * 0.7 * moving;
@@ -448,6 +479,7 @@ function PetActor({ id, def, ghost }: { id: string; def: PetDef; ghost?: boolean
     <group ref={root}>
       <group ref={model}>
         {rig && <primitive object={rig.root} />}
+        {skin && <primitive object={skin.mesh} />}
         <PetMeshes def={def} id={id} cast />
         {w && <>
           <group ref={wR} position={w.pivot}><mesh geometry={w.geo} material={w.mat ? petMat(w.mat, id) : w.glow ? glow : lit} /></group>
