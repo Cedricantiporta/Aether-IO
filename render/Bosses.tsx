@@ -14,6 +14,8 @@ import { ENEMY_DEFS } from '../engine/enemyDefs';
 import { bf, isKing, BEAT_T, SWAP_T } from '../engine/systems/bossForms';
 import { makeBossMats, useBossRig } from './bossKit';
 import { SlimeKing } from './SlimeKing';
+import { useSkeletonKit } from './skeletonKit';
+import { buildLichRig } from './lichRig';
 import { facetGeo } from './facetRock';
 
 const sin = Math.sin, cos = Math.cos;
@@ -222,6 +224,7 @@ function buildLich() {
   return { body: body.build(), glow: glow.build(), armL: armL.body, armLGlow: armL.glow, armR: armR.body, armRGlow: armR.glow, staff: staff.build(), staffGlow: sg.build(), orb };
 }
 
+const BONE_TINT = new Color('#e8f4e0');
 export function Lich() {
   const geo = useMemo(buildLich, []);
   const mats = useMemo(() => {
@@ -234,6 +237,8 @@ export function Lich() {
   }, []);
   const g = useRef<Group>(null!), body = useRef<Group>(null!), aL = useRef<Group>(null!), aR = useRef<Group>(null!), orbs = useRef<Group>(null!), rune = useRef<Mesh>(null!);
   const S = useRef({ armL: 0, armR: 0, gl: 1, alpha: 1, pitch: 0, runeK: 0 });
+  const skel = useSkeletonKit();
+  const real = useMemo(() => (skel ? buildLichRig(skel, mats.lit, mats.glow) : null), [skel, mats]);   // the real skeleton lich (render/lichRig.ts)
   const kb = useRef<Group>(null!), kw = useRef<Group>(null!);
   const km = useMemo(() => makeBossMats(true), []), rig = useBossRig('boss_lich', km, true, false);   // (owner 2026-10-26: the rounded kit body is off - procedural lich below)   // creature kit look (old meshes stay until the kit is in)
   const runeGeo = useMemo(() => { const p = new PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }, []);
@@ -276,7 +281,7 @@ export function Lich() {
     s.armL = damp(s.armL, armLT, 12, dt); s.armR = damp(s.armR, armRT, 12, dt); s.gl = damp(s.gl, glT, 8, dt); s.alpha = !kg && e.pattern === 2 && (k === 'WINDUP' || k === 'ATTACK') ? alphaT : damp(s.alpha, alphaT, 14, dt); s.pitch = damp(s.pitch, pitchT, 8, dt); s.runeK = damp(s.runeK, runeT, 6, dt);
     const T = clock.elapsedTime;
     const hover = 1.35 + sin(T * 1.8) * 0.18;
-    const sc = e.scale * 0.65;   // authored ~3 tall
+    const sc = e.scale * (real ? 0.58 : 0.65);   // authored ~3 tall (the real skeleton lich with his crown ~4.2)
     root.position.set(e.pos.x, e.pos.y, e.pos.z);
     root.rotation.y = e.facing;
     const rise = kBeat > 0 && kf2 ? 0.6 + 0.4 * (1 - kBeat / (BEAT_T - SWAP_T)) : 1;   // (form 2 rises out of the beat)
@@ -292,6 +297,7 @@ export function Lich() {
       else { mats.glow.color.setRGB(gk, gk * 0.95, gk * 0.85); mats.lit.color.setRGB(1.35, 1.25, 1.35); mats.lit.emissive.setHex(0x2a1850); mats.lit.emissiveIntensity = 0.3; mats.aura.color.setRGB(1.2, 0.9, 2.0); }
     } else { mats.glow.color.setScalar(gk); mats.lit.color.setRGB(1, 1, 1); mats.lit.emissiveIntensity = 0; mats.aura.color.setRGB(1.4, 0.4, 2.2); }
     mats.lit.opacity = s.alpha; mats.glow.opacity = s.alpha; mats.lit.depthWrite = s.alpha > 0.95;
+    if (real) { real.bone.color.copy(BONE_TINT).multiply(mats.lit.color); real.bone.opacity = s.alpha; real.bone.depthWrite = s.alpha > 0.95; real.bone.emissive.copy(mats.lit.emissive).multiplyScalar(mats.lit.emissiveIntensity * 0.6); real.bone.emissive.r += 0.05; real.bone.emissive.g += 0.09; real.bone.emissive.b += 0.09; }
     mats.aura.opacity = 0.35 * s.alpha;
     root.visible = s.alpha > 0.01;
     if (rig && kw.current) {
@@ -328,12 +334,17 @@ export function Lich() {
         {rig && <group ref={kb}><group ref={kw}><primitive object={rig.root} /></group></group>}
         <group visible={!rig}>
         <group ref={body}>
-          <mesh geometry={geo.body} material={mats.lit} castShadow />
-          <mesh geometry={geo.glow} material={mats.glow} />
-          <group ref={aL} position={[-0.62, 2.0, 0.05]}><mesh geometry={geo.armL} material={mats.lit} castShadow /><mesh geometry={geo.armLGlow} material={mats.glow} /></group>
-          <group ref={aR} position={[0.62, 2.0, 0.05]}>
-            <mesh geometry={geo.armR} material={mats.lit} castShadow /><mesh geometry={geo.armRGlow} material={mats.glow} />
-            <group position={[0, -1.15, 0.1]} rotation={[0, 0, 0]}><mesh geometry={geo.staff} material={mats.lit} castShadow /><mesh geometry={geo.staffGlow} material={mats.glow} /></group>
+          {real && <primitive object={real.body} />}
+          {!real && <><mesh geometry={geo.body} material={mats.lit} castShadow />
+          <mesh geometry={geo.glow} material={mats.glow} /></>}
+          <group ref={aL} position={real ? real.armLPos : [-0.62, 2.0, 0.05]}>
+            {real ? <primitive object={real.armL} /> : <><mesh geometry={geo.armL} material={mats.lit} castShadow /><mesh geometry={geo.armLGlow} material={mats.glow} /></>}
+          </group>
+          <group ref={aR} position={real ? real.armRPos : [0.62, 2.0, 0.05]}>
+            {real ? <primitive object={real.armR} /> : <>
+              <mesh geometry={geo.armR} material={mats.lit} castShadow /><mesh geometry={geo.armRGlow} material={mats.glow} />
+              <group position={[0, -1.15, 0.1]}><mesh geometry={geo.staff} material={mats.lit} castShadow /><mesh geometry={geo.staffGlow} material={mats.glow} /></group>
+            </>}
           </group>
         </group>
         <group ref={orbs} visible={!rig}>{orbIdx.map((i) => <mesh key={i} geometry={geo.orb} material={mats.glow} />)}</group>
