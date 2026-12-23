@@ -11,7 +11,9 @@ export type V3 = [number, number, number];
 export const sub = (p: V3, o: V3): V3 => [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
 
 /** One rig's part geometries (positions relative to each part's pivot) and the pivots. */
-export interface RigDef { hips: V3; head: V3; armL: V3; armR: V3; legL: V3; legR: V3; geo: Record<'torso' | 'head' | 'armL' | 'armR' | 'legL' | 'legR', BufferGeometry> }
+export interface RigDef { hips: V3; head: V3; armL: V3; armR: V3; legL: V3; legR: V3; geo: Record<'torso' | 'head' | 'armL' | 'armR' | 'legL' | 'legR', BufferGeometry>;
+  /** how far the weapon arm (rotation x) goes to cast / aim; default -1.5 (the baked models hold an upright staff / angled crossbow, so less) */
+  cast?: number; aim?: number }
 
 export function skeletonDef(v: 'W' | 'M' | 'A'): RigDef {
   const mage = v === 'M', bow = v === 'A';

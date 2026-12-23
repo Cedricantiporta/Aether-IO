@@ -51,7 +51,7 @@ const MERGE_CH = 48;
 function MergedChunk({ body, glow, lit, glowMat, cast, receive }: { body: BufferGeometry; glow: BufferGeometry | null; lit: Material; glowMat: Material; cast: boolean; receive: boolean }) {
   const g = useRef<Group>(null!);
   useEffect(() => { if (!body.boundingSphere) body.computeBoundingSphere(); const sp = body.boundingSphere!; return cullRegister(g.current, sp.center.x, sp.center.z, sp.radius, false); }, [body]);
-  useEffect(() => () => { body.visible = false; body.dispose(); if (glow) { glow.visible = false; glow.dispose(); } }, [body, glow]);   // (hidden first: drawing a disposed batch crashes the renderer)
+  useEffect(() => () => { body.dispose(); glow?.dispose(); }, [body, glow]);
   return (
     <group ref={g}>
       <mesh geometry={body} material={lit} castShadow={cast} receiveShadow={receive} />
