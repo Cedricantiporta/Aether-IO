@@ -7,7 +7,6 @@ import { useGameStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { HERO_META } from '../lib/heroes';
 import { WAVE_MILESTONES, milestoneText, waveMilestone, waves } from '../../endlessWaves';
-import './daily.css';
 
 export const WavesCard: React.FC = () => {
   const { hero, best, claimed } = useGameStore(useShallow((s) => ({ hero: s.hero, best: s.progress.wavesBest[s.hero] ?? 0, claimed: s.progress.wavesClaimed[s.hero] })));

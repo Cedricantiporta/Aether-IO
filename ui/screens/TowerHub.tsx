@@ -1,12 +1,11 @@
 // Pages of the Endless Tower hub window (SetOut.tsx, mode TOWER): the Tower page (best floor hero + milestone reward track) and the
 // Ascension page (selector, the 11 level cards, next goal, cumulative effects). Pure presentation: all data comes from the store
-// (progress.towerBest / towerClaimed / ascension / ascensionMax / ascClaimed); styles in hub.css. Zelda / casual Nintendo look.
+// (progress.towerBest / towerClaimed / ascension / ascensionMax / ascClaimed); styles in ui/styles/screens.css. Zelda / casual Nintendo look.
 import React from 'react';
 import { Castle, Check, ChevronLeft, ChevronRight, Crown, Gem, Lock, PawPrint, Skull, Sparkles, Star, Swords, Package, Shield } from '../components/GoldIcons';
 import { PaintImg } from '../components/ItemArt';
 import { ASCENSIONS, ASCENSION_MAX, ascReward, ascRewardText, ascensionMods, type AscMods } from '../../ascension';
 import { milestoneInfo, milestoneLabel, TOWER_STEP } from '../../towerRewards';
-import './hub.css';
 
 // ---------------------------------------------------------------------------------------------- shared bits
 /** Tab banner: round icon badge + title + one line + an optional right-hand stat. */

@@ -35,7 +35,7 @@ export const CoopLobby: React.FC = () => {
         <div className="coop-title">Co-op with {partner.n}</div>
         <div className="coop-line">Lv {partner.l} {cap(partner.c)} · {ping ? `${ping} ms` : 'checking the line...'}</div>
         <div className="coop-note">{role === 'host' ? 'Set out when you are both ready: your friend follows you into the run.' : 'Waiting for the host to set out. You will be pulled into the run.'}</div>
-        <button className="coop-btn ghost pe" onClick={leaveCoop} data-testid="coop-leave-lobby">{role === 'host' ? 'Close room' : 'Leave'}</button>
+        <button className="rpg-btn pe" onClick={leaveCoop} data-testid="coop-leave-lobby">{role === 'host' ? 'Close room' : 'Leave'}</button>
       </div>
     );
   }
@@ -47,8 +47,8 @@ export const CoopLobby: React.FC = () => {
         <div className="coop-note">{ready ? 'Tell your friend this code: they press Join at the portal and type it in. Waiting for your friend...' : 'Contacting the matchmaking service...'}</div>
         {error && <div className="coop-err">{error}</div>}
         <div className="coop-row">
-          {ready && <button className="coop-btn pe" onClick={copy} data-testid="coop-copy">{copied ? 'Copied!' : 'Copy code'}</button>}
-          <button className="coop-btn ghost pe" onClick={leaveCoop} data-testid="coop-cancel">Cancel</button>
+          {ready && <button className="rpg-btn pe" onClick={copy} data-testid="coop-copy">{copied ? 'Copied!' : 'Copy code'}</button>}
+          <button className="rpg-btn pe" onClick={leaveCoop} data-testid="coop-cancel">Cancel</button>
         </div>
       </div>
     );
@@ -58,7 +58,7 @@ export const CoopLobby: React.FC = () => {
       <div className="coop-box" data-testid="coop-joining">
         <div className="coop-title">Joining room {code}...</div>
         <div className="coop-note">Looking for your friend.</div>
-        <button className="coop-btn ghost pe" onClick={leaveCoop} data-testid="coop-cancel">Cancel</button>
+        <button className="rpg-btn pe" onClick={leaveCoop} data-testid="coop-cancel">Cancel</button>
       </div>
     );
   }
@@ -67,16 +67,16 @@ export const CoopLobby: React.FC = () => {
       <div className="coop-title">Play with a friend</div>
       {!joining ? (
         <div className="coop-row">
-          <button className="coop-btn pe" onClick={hostCoop} data-testid="coop-host">Host co-op</button>
-          <button className="coop-btn pe" onClick={() => setJoining(true)} data-testid="coop-join">Join</button>
+          <button className="rpg-btn pe" onClick={hostCoop} data-testid="coop-host">Host co-op</button>
+          <button className="rpg-btn pe" onClick={() => setJoining(true)} data-testid="coop-join">Join</button>
         </div>
       ) : (
         <div className="coop-row">
           <input className="coop-input" value={text} maxLength={CODE_LEN + 2} autoFocus placeholder="CODE" data-testid="coop-code-input" spellCheck={false} autoComplete="off"
             onFocus={() => { lobbyInput.submit = () => goRef.current(); }} onBlur={() => { lobbyInput.submit = null; }}
             onChange={(e) => setText(e.target.value.toUpperCase())} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setJoining(false); }} />
-          <button className="coop-btn pe" disabled={!valid} onClick={go} data-testid="coop-connect">Connect</button>
-          <button className="coop-btn ghost pe" onClick={() => setJoining(false)}>Back</button>
+          <button className="rpg-btn pe" disabled={!valid} onClick={go} data-testid="coop-connect">Connect</button>
+          <button className="rpg-btn pe" onClick={() => setJoining(false)}>Back</button>
         </div>
       )}
       {error && <div className="coop-err" data-testid="coop-error">{error}</div>}

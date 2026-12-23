@@ -1,8 +1,8 @@
 // Boss Trials window (owner 2026-10-26, restyled 2026-10-31): E at the purple portal on the west shore (after the first game clear). Seven rows, one per biome boss.
 // Tap a row to open its drops: the odds and the list of every Legendary / Mythic piece of that boss's slot this hero class can get (ItemArt icons), with the Fight button inside.
-// Rules / odds live in bossTrials.ts; the fight is store.startBossTrial. Own markup (header row with the X inside, footer fixed, list scrolls); styles in trials.css (soft fills, no outlines).
+// Rules / odds live in bossTrials.ts; the fight is store.startBossTrial. The shared window shell (header fixed, list scrolls, footer fixed); styles in ui/styles/screens.css.
 import React, { useEffect, useMemo, useState } from 'react';
-import { useGameStore, RARITY_COLOR } from '../../store';
+import { useGameStore } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import { useGameEvent } from '../hooks/useEvent';
 import { useRaf } from '../hooks/useRaf';
@@ -12,8 +12,9 @@ import { biomeOf, bossNameIn, BIOMES } from '../../engine/roomDefs';
 import { useCoop } from '../../net/coopStore';
 import { coopInviteTrial } from '../../net/coop';
 import { ItemArt } from '../components/ItemArt';
+import { PanelHead } from '../components/Frame';
+import { ChevronDown } from '../components/GoldIcons';
 import { TRIAL_BOSSES, TICKET_NAME, fought, untilReset, trialDayKey, trialPool, TRIAL_MYTHIC, TRIAL_BONUS_ITEM, TRIAL_GRADES } from '../../bossTrials';
-import './trials.css';
 
 /** Small painted boss badge: the first letter of the boss on a soft tile (no emoji). */
 const BOSS_TINT = ['#7fd06a', '#c9b48a', '#f0cf7a', '#6fc3e8', '#a8dcf2', '#ff9a5c', '#b78cff'];
@@ -47,14 +48,9 @@ export const BossTrialsWindow: React.FC = () => {
   const reset = untilReset();
   const legend = Math.round((1 - TRIAL_MYTHIC) * 100), mythic = Math.round(TRIAL_MYTHIC * 100), pc = (n: number): string => `${Math.round(n * 100)}%`;
   return (
-    <div className="bt-shade pe" style={{ zIndex: 160 }} onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <div className="bt-card" data-testid="boss-trials" role="dialog" aria-label="Boss Trials">
-        <div className="bt-head">
-          <h2>Boss Trials</h2>
-          <button type="button" className="bt-x" aria-label="Close" data-testid="bt-close" onClick={() => setOpen(false)}>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
-          </button>
-        </div>
+    <div className="win-shade pe" style={{ zIndex: 160 }} onPointerDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+      <div className="rpg-panel win bt-card" data-testid="boss-trials" role="dialog" aria-label="Boss Trials">
+        <PanelHead title="Boss Trials" onClose={() => setOpen(false)} />
         <div className="bt-body rpg-scroll">
           <div className="bt-intro">
             <p>Face a guardian alone, at <b>Void strength</b> and a little angrier.</p>
@@ -75,7 +71,7 @@ export const BossTrialsWindow: React.FC = () => {
                       <em>Drops: {t.slotLabel}</em>
                     </div>
                     {done && <small className="bt-state" data-testid={`bt-done-${i}`}>Won today<br />resets in {reset}</small>}
-                    <i className="bt-chev" />
+                    <ChevronDown size={18} className="bt-chev" />
                   </button>
                   {isOpen && (
                     <div className="bt-drops">
@@ -90,16 +86,16 @@ export const BossTrialsWindow: React.FC = () => {
                         <p>Mythic is not guaranteed: it is a <b>chance</b>, and <b>High Mythic</b> is the rarest drop of all ({(TRIAL_MYTHIC * TRIAL_GRADES.MYTHIC[2] * 100).toFixed(1)}% per piece). Second piece: <b>{Math.round(TRIAL_BONUS_ITEM * 100)}%</b>. {t.slot === 'pet' ? 'Pets have no grades.' : 'Low / Mid / High changes the stats of the piece.'}</p>
                       </div>
                       <div className="bt-btns">
-                        {!done && <button type="button" className="bt-btn go" disabled={guestOn || endings <= 0} data-testid={`bt-fight-${i}`} onClick={() => go(i)}>{withFriend ? `Fight with ${friend}` : 'Fight'}</button>}
+                        {!done && <button type="button" className="rpg-btn rpg-btn-primary pe" disabled={guestOn || endings <= 0} data-testid={`bt-fight-${i}`} onClick={() => go(i)}>{withFriend ? `Fight with ${friend}` : 'Fight'}</button>}
                         {done && !canTicket && <div className="bt-empty">Won today. Resets in {reset}, or use a Boss Trial Ticket.</div>}
-                        {canTicket && <button type="button" className="bt-btn blue" disabled={guestOn} data-testid={`bt-ticket-${i}`} onClick={() => go(i)}>Use ticket</button>}
+                        {canTicket && <button type="button" className="rpg-btn pe" disabled={guestOn} data-testid={`bt-ticket-${i}`} onClick={() => go(i)}>Use ticket</button>}
                       </div>
                       <div className="bt-items rpg-scroll" data-testid={`bt-drops-${i}`}>
                         {drops[i].length === 0 && <div className="bt-empty">No pieces for your class in this slot.</div>}
                         {drops[i].map(({ it, r }) => (
                           <div className="bt-it" key={it.id + r}>
-                            <div className="art"><ItemArt item={it} size={30} /></div>
-                            <div className="nm" style={{ color: RARITY_COLOR[r] }}>{it.name}</div>
+                            <div className="art"><ItemArt item={it} size={34} /></div>
+                            <div className="nm" data-rt={r}>{it.name}</div>
                             <span className={`bt-tag ${r}`}>{r === 'MYTHIC' ? 'Mythic' : 'Legendary'}</span>
                           </div>
                         ))}

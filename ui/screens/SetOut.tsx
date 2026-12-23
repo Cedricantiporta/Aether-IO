@@ -73,7 +73,7 @@ export const SetOutWindow: React.FC = () => {
   if (mode === 'TOWER') {
     // the tower hub: a wide window, tabs as a pill column on the left (a row on top on narrow screens), one page on the right
     return (
-      <Modal open={open} title="Tower Hub" icon={<Castle size={22} />} width="min(56rem, calc(100vw - 1.5rem))" z={160} onClose={() => setOpen(false)} onConfirm={onConfirm}>
+      <Modal open={open} title="Tower Hub" icon={<Castle size={30} />} width="min(58rem, calc(100vw - 1.5rem))" z={160} onClose={() => setOpen(false)} onConfirm={onConfirm}>
         <div className="th-split" data-testid="tower-hub">
           <nav className="th-tabs" role="tablist">
             {tabs.filter((t) => !t.hide).map((t) => (
@@ -104,18 +104,16 @@ export const SetOutWindow: React.FC = () => {
     );
   }
   return (
-    <Modal open={open} title="Set Out" icon={<Swords size={22} />} width="24rem" z={160} onClose={() => setOpen(false)} onConfirm={onConfirm}>
-      <div>
-        <div className="so-modes one" data-testid="setout">
-          <div className="so-card on" data-testid="so-adventure">
-            <Swords size={26} />
-            <b>Adventure</b>
-            <span>Seven realms, seven guardians, and the Undying Throne at the end of the Void.</span>
-            <em>{progress.endings > 0 ? `Ending seen ${progress.endings}x` : 'Ending not yet seen'}</em>
-          </div>
-          <CoopLobby />
+    <Modal open={open} title="Set Out" icon={<Swords size={30} />} width="26rem" z={160} onClose={() => setOpen(false)} onConfirm={onConfirm}>
+      <div className="so" data-testid="setout">
+        <div className="so-card" data-testid="so-adventure">
+          <Swords size={30} />
+          <b>Adventure</b>
+          <span>Seven realms, seven guardians, and the Undying Throne at the end of the Void.</span>
+          <em>{progress.endings > 0 ? `Ending seen ${progress.endings}x` : 'Ending not yet seen'}</em>
         </div>
-        <div className="mt-3">{goBtn}</div>
+        <CoopLobby />
+        <div style={{ flexBasis: '100%' }}>{goBtn}</div>
       </div>
     </Modal>
   );

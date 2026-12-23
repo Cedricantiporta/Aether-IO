@@ -8,7 +8,6 @@ import { DAILY_FLOORS, DAILY_MODS, daily, dailyBiomeName, dailyFor, dailyMult, d
 import { HERO_META } from '../lib/heroes';
 import { timeMMSS } from '../lib/game';
 import { PaintImg } from '../components/ItemArt';
-import './daily.css';
 
 const hms = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return `${h}:${m < 10 ? '0' : ''}${m}:${x < 10 ? '0' : ''}${x}`; };
 

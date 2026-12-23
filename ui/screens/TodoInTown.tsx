@@ -25,10 +25,10 @@ export const TodoInTown: React.FC = () => {
   const close = () => useUiStore.getState().setTodoTownOpen(false);
   return (
     <Modal open onClose={close} title="To do in town" width="min(26rem, 94vw)" z={240} portal onConfirm={close}>
-      <div className="upn-list" data-testid="todo-in-town">
+      <div className="todo-list" data-testid="todo-in-town">
         {list.map((u) => (
-          <button key={u.key} className="upn-row w-full text-left cursor-pointer" style={{ color: 'inherit' }} onClick={() => { close(); u.go(useGameStore.getState()); }}>
-            <div className="min-w-0"><b>{u.title}</b><em>{u.sub}</em></div>
+          <button key={u.key} className="row pe" onClick={() => { close(); u.go(useGameStore.getState()); }}>
+            <div className="row-main"><div className="row-name">{u.title}</div><div className="row-sub">{u.sub}</div></div>
           </button>
         ))}
       </div>

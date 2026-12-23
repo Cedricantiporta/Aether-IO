@@ -1,5 +1,4 @@
 // Small buff chips for today's Wishing Fountain luck (owner 2026-10-31): one pill per activity still waiting to be used
-import '../screens/wish.css';
 // ("Run", "Fishing", "Mining", "Crafting"), with a tooltip. Selector-only (the save changes rarely); the day check re-runs once a minute.
 import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../../store';

@@ -5,7 +5,6 @@ import { CalendarDays } from '../components/GoldIcons';
 import { world } from '../../engine/world';
 import { useRaf } from '../hooks/useRaf';
 import { daily, DAILY_MODS } from '../../dailyChallenge';
-import '../screens/daily.css';
 
 export const DailyBadge: React.FC = () => {
   const clock = useRef<HTMLSpanElement>(null);
