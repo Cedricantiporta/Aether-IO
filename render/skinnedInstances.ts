@@ -7,6 +7,7 @@
 //   aAnim2 = (weight of the left clip 1 -> 0, dissolve 0..1)
 // Usage (monsters: render/monsterSkin.ts; a boss can use the same with capacity 1):
 //   const asset = await loadSkinnedAsset(url);  const model = asset.models.orc;
+//   (pets: art/tools/bake_pets.mjs -> render/petSkin.ts, capacity 1)
 //   const s = makeSkinned(model, { capacity, colors: (srgbSwatch) => ({ color, glow }) });
 //   const mesh = new InstancedMesh(s.geometry, s.material, capacity); mesh.customDepthMaterial = s.depthMaterial;
 //   per frame: clipFrame(model.clips.idle, u, true, out) -> s.set(i, out.f0, out.f1, out.k, prevFrame, prevW, dissolve);
@@ -18,7 +19,7 @@ import {
 } from 'three';
 
 export interface Clip { start: number; n: number; dur: number; stride?: number; hit?: number }
-export type ClipName = 'idle' | 'move' | 'run' | 'attack' | 'weapon' | 'hit' | 'death';
+export type ClipName = 'idle' | 'move' | 'run' | 'attack' | 'weapon' | 'hit' | 'death' | 'happy';
 export interface SkinnedModel {
   key: string;
   /** shared by every kind that draws this model */
@@ -30,7 +31,7 @@ export interface SkinnedModel {
   bones: string[]; clips: Partial<Record<ClipName, Clip>>;
   anim: Uint16Array; texture: DataTexture;
   /** footprint of the idle pose in model heights (the model is 1 unit tall, feet on y = 0, facing +z) */
-  size: { w: number; d: number };
+  size: { w: number; d: number; /** pets: highest point (accessories stick out above 1) */ top?: number };
 }
 export interface SkinnedAsset { fps: number; models: Record<string, SkinnedModel> }
 
