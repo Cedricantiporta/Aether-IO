@@ -189,7 +189,7 @@ button.st-tab.on, .st-tab.on { background: var(--fill-2); }
 .st-seg button.on { background: #fff; color: var(--dark); text-shadow: none; }
 .st-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .3rem .8rem; }
 .st-keys > div { display: flex; gap: .6rem; font-size: var(--fs-s); }
-.st-keys kbd { flex: none; min-width: 5rem; text-align: center; }
+.st-keys kbd { flex: none; align-self: flex-start; min-width: 5rem; text-align: center; }
 .st-p, .st-keys { padding: 0 .8rem; }
 .st-p { font-size: var(--fs-s); color: var(--soft); }
 .st-char { display: flex; align-items: center; gap: .9rem; }
