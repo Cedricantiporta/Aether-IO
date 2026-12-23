@@ -1,18 +1,21 @@
 // Procedural multi-part enemy models + per-kind pose functions (all allocation-free per frame).
-import { BufferGeometry, Euler, Matrix4, Quaternion, Vector3, InstancedMesh } from 'three';
+import { BufferGeometry, Euler, Material, Matrix4, Quaternion, Vector3, InstancedMesh } from 'three';
 import type { Enemy, EnemyKind } from '../engine/types';
 import { GB, TAU, clamp, lerp } from './util';
 import { makeBow } from './weapons';
 import { skeletonDef, glowOf } from './skeletonRig';
 import { meleeT, strikeT, windK, MELEE_WINDUP } from '../engine/systems/enemies';
 
-export type MatKey = 'lit' | 'lit2' | 'jelly' | 'glow' | 'ghost' | 'kit';
-export interface Part { geo: BufferGeometry; mat: MatKey }
+export type MatKey = 'lit' | 'lit2' | 'jelly' | 'glow' | 'ghost' | 'kit' | 'skin';
+/** 'skin' parts (GPU skinned, render/monsterSkin.ts) bring their own material + depth material */
+export interface Part { geo: BufferGeometry; mat: MatKey; material?: Material; depth?: Material }
 export interface ModelDef {
   parts: Part[];
   headY: number;
   shadow: number;       // blob radius
   pose: (e: Enemy, P: Poser, t: number) => void;
+  /** animated model: it plays its own death / melee moves (no whole-body squash) */ skinned?: boolean;
+  /** upload per-instance data of the first n instances (after the poses) */ commit?: (n: number) => void;
 }
 
 /** Writes per-part instance matrices: base (enemy transform) * local (part transform). */
@@ -26,17 +29,20 @@ export class Poser {
   bx = 0; by = 0; bz = 0; yaw = 0; sc = 1; fx = 1; fy = 1; yOff = 0;
   /** DOWN topple 0..1 (set by Enemies before begin): the body falls onto its back (pitch -86 deg) and lies flat; 1 = fully down */
   down = 0;
-  begin(x: number, y: number, z: number, yaw: number, scale: number, fx = 1, fy = 1, yOff = 0) { this.bx = x; this.by = y; this.bz = z; this.yaw = yaw; this.sc = scale; this.fx = fx; this.fy = fy; this.yOff = yOff; this.glow = 1; this.fade = 1; this.body(0, 0, 0, 1, 1); }
+  /** how far (model units) a lying body is raised: half its thickness */ downLift = 0.36;
+  begin(x: number, y: number, z: number, yaw: number, scale: number, fx = 1, fy = 1, yOff = 0) { this.bx = x; this.by = y; this.bz = z; this.yaw = yaw; this.sc = scale; this.fx = fx; this.fy = fy; this.yOff = yOff; this.downLift = 0.36; this.glow = 1; this.fade = 1; this.body(0, 0, 0, 1, 1); }
   /** adjust whole-body transform: dy offset, pitch (lean fwd +), roll, horizontal and vertical squash */
   body(dy: number, pitch: number, roll: number, sxz: number, sy: number) {
     const dn = this.down;
-    if (dn > 0) { pitch = pitch * (1 - dn) - 1.5 * dn; roll *= 1 - dn; dy = dy * (1 - dn) + 0.36 * dn; sxz = sxz * (1 - dn) + dn; sy = sy * (1 - dn) + dn; }   // (lying: no squash / bounce, lifted by half its thickness)
+    if (dn > 0) { pitch = pitch * (1 - dn) - 1.5 * dn; roll *= 1 - dn; dy = dy * (1 - dn) + this.downLift * dn; sxz = sxz * (1 - dn) + dn; sy = sy * (1 - dn) + dn; }   // (lying: no squash / bounce, lifted by half its thickness)
     this.eul.set(pitch, this.yaw, roll, 'YXZ');
     this.qb.setFromEuler(this.eul);
     this.p.set(this.bx, this.by + this.yOff + dy * this.sc * this.fy, this.bz);
     this.s.set(this.sc * sxz * this.fx, this.sc * sy * this.fy, this.sc * sxz * this.fx);
     this.base.compose(this.p, this.qb, this.s);
   }
+  /** skinned model: the whole body is one instance at the body transform */
+  own(i: number) { this.meshes[i].setMatrixAt(this.idx, this.base); }
   /** creature kit: a part with a ready-made local matrix (joint chain), base * m */
   partM(i: number, m: Matrix4) { this.out.multiplyMatrices(this.base, m); this.meshes[i].setMatrixAt(this.idx, this.out); }
   part(i: number, px: number, py: number, pz: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {

@@ -7,5 +7,7 @@
 
 - Nature models (`nature_qt.glb`: common / pine / twisted / dead trees, bushes, flowers, ferns, grass, clover, mushrooms, pebbles, rocks): **Quaternius** — Stylized Nature MegaKit — https://quaternius.com — CC0 1.0. Converted by `art/blender/quaternius_nature.py`.
 
+- Regular monsters (`creatures/monsters_v1.bin`: blobs, orcs, demons, ghosts, dragon, wolf and others, with their animations): **Quaternius** — Ultimate Monsters (and the animated wolf from the animals pack) — https://quaternius.com — CC0 1.0. Converted by `art/tools/bake_monsters.mjs`.
+
 Sourced via the `hearthling` npm package (which credits KayKit and Kenney).
 Everything else (enemies, bosses, projectiles, VFX, buildings, terrain) is procedurally generated in code.

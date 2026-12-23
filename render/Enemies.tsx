@@ -20,8 +20,9 @@ import { useGameStore } from '../store';
 import { CELL, FX, embers } from './fx';
 import { clamp, commitInst, liveRange, patchFlashRim, poolVisible, setInst } from './util';
 import { inView } from './view';
-import { MODEL_KINDS, ModelDef, Poser, getModels } from './enemyModels';
-import { getEnemyModels, useCreatureKit } from './creatureKit';   // creature kit v1 (regular monsters; bosses keep their own models)
+import { MODEL_KINDS, MatKey, ModelDef, Poser, getModels } from './enemyModels';
+import { getEnemyModels, useCreatureKit } from './creatureKit';   // creature kit v1 (the kinds without a real model)
+import { getMonsterModels, monsterClock, useMonsterSkins } from './monsterSkin';   // real animated monsters (GPU instanced skinning)
 import type { EnemyKind } from '../engine/types';
 
 const MAX = 400;
@@ -68,13 +69,14 @@ void main(){ float fill = vD.x; float kind = vD.y; vec2 p = vUv;
 #include <colorspace_fragment>
 }`;
 
-interface KindRT { def: ModelDef; meshes: InstancedMesh[]; mats: ('lit' | 'lit2' | 'jelly' | 'glow' | 'ghost' | 'kit')[]; flash: InstancedBufferAttribute; }
+interface KindRT { def: ModelDef; meshes: InstancedMesh[]; mats: MatKey[]; flash: InstancedBufferAttribute; }
 
 export function Enemies() {
   const status = useGameStore((s) => s.status);
   const kit = useCreatureKit();
+  const skins = useMonsterSkins();
   const sys = useMemo(() => {
-    const models = getEnemyModels(getModels(), kit);
+    const models = getMonsterModels(getEnemyModels(getModels(), kit), skins);
     const lit = patchFlashRim(new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78, metalness: 0.02 }), 0.4);
     const lit2 = patchFlashRim(new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, side: DoubleSide }), 0.4);
     const jelly = patchFlashRim(new MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.2, metalness: 0.0, transparent: true, opacity: 0.8, depthWrite: false }), 0.7);
@@ -90,7 +92,8 @@ export function Enemies() {
       const flash = new InstancedBufferAttribute(new Float32Array(MAX), 1); flash.setUsage(DynamicDrawUsage);
       const meshes = def.parts.map((p) => {
         if (p.mat !== 'glow' && p.mat !== 'ghost') p.geo.setAttribute('aFlash', flash);
-        const m = new InstancedMesh(p.geo, (mats as any)[p.mat] as Material, MAX);
+        const m = new InstancedMesh(p.geo, p.material ?? (mats as any)[p.mat] as Material, MAX);
+        if (p.depth) m.customDepthMaterial = p.depth;
         m.instanceMatrix.setUsage(DynamicDrawUsage);
         m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = p.mat !== 'glow' && p.mat !== 'ghost';
         m.setColorAt(0, _c.setRGB(1, 1, 1)); m.instanceColor!.setUsage(DynamicDrawUsage);
@@ -130,7 +133,8 @@ export function Enemies() {
     const qIcons: Sprite[] = [];
     for (let k = 0; k < Q_MAX; k++) { const sp = new Sprite(questIconMat()); sp.scale.set(0.62, 0.62, 1); sp.visible = false; sp.renderOrder = 61; group.add(sp); qIcons.push(sp); }
     return { qIcons, group, kinds, poser, shadows, shA, rings, rC, ringMat, bubble, ice, stars, halo, bg, barMesh, bPos, bD, frozenAt: new Float32Array(MAX), wasFrozen: new Uint8Array(MAX), shMax: new Float32Array(MAX) };
-  }, [kit]);
+  }, [kit, skins]);
+  // (skinned geometry and materials belong to render/monsterSkin.ts and are reused: only the GL buffers are freed)
   useEffect(() => () => { sys.group.traverse((o: any) => { o.geometry?.dispose?.(); }); }, [sys]);
 
   const counts = useMemo(() => new Int32Array(MODEL_KINDS.length), []);
@@ -143,6 +147,7 @@ export function Enemies() {
     const t = clock.elapsedTime;
     const { poser, kinds } = sys;
     counts.fill(0);
+    monsterClock(dt);
     let nSh = 0, nRing = 0, nBub = 0, nIce = 0, nStar = 0, nHalo = 0, nBar = 0, nQ = 0;
     if (++qTick % 20 === 1) qKinds.clear();   // (quest-kill lookups cached per kind, refreshed ~3x a second)
     const enemies = world.enemies;
@@ -165,6 +170,8 @@ export function Enemies() {
       if (e.state === 'SPAWN') {
         const k = clamp(e.stateT / 0.6, 0, 1);
         yOff = -(1 - k) * 1.3 * s; fx = fy = 0.75 + 0.25 * k; alpha = k;
+      } else if (e.state === 'DYING' && K.def.skinned) {
+        alpha = 1 - clamp(e.deathT / 0.6, 0, 1);   // the death clip + dissolve play in the model itself
       } else if (e.state === 'DYING') {
         const k = clamp(e.deathT / 0.6, 0, 1);
         fy = Math.max(0.02, 1 - k * 1.25); fx = 1 + k * 0.5 * (1 - k) + 0.1; if (k > 0.55) { fx *= Math.max(0, 1 - (k - 0.55) / 0.45); } alpha = 1 - k;
@@ -274,6 +281,7 @@ export function Enemies() {
       const K = kinds[MODEL_KINDS[ki]]!, n = counts[ki];
       for (const m of K.meshes) commitInst(m, n);
       liveRange(K.flash, n);
+      K.def.commit?.(n);
     }
     commitInst(sys.shadows, nSh); liveRange(sys.shA, nSh);
     commitInst(sys.rings, nRing); liveRange(sys.rC, nRing); sys.ringMat.uniforms.uTime.value = t;
