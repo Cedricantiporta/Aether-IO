@@ -1,0 +1,55 @@
+/* Design tokens of the "tinted glass" UI (docs/HANDOFF.md 3.9). --t is the tint of the place the hero is in, written by
+   ui/hud/PlaceWatch.tsx when the biome / area changes; everything see-through is built from it. */
+@font-face { font-family: 'Fredoka'; src: url('./fonts/fredoka-latin-wght-normal.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('./fonts/nunito-latin-wght-normal.woff2') format('woff2'); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  --t: 44, 50, 34;
+  --glass: rgba(var(--t), .64);
+  --win: rgba(var(--t), .87);
+  --fill: rgba(255, 255, 255, .13);
+  --fill-2: rgba(255, 255, 255, .22);
+  --ink: #fff;
+  --soft: #dbe8ea;
+  --dark: #33402f;              /* text on white / yellow */
+  --sun: #ffc63d;
+  --red: #ff5d5d;
+  --blue: #46a7f5;
+  --good: #a6e67d;
+  --bad: #ff9a92;
+  --shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  --ts: 0 1px 3px rgba(0, 0, 0, .75);
+  --font-title: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-ui: var(--font-body);
+  --font-num: var(--font-title);
+  --fs-s: .92rem;               /* smallest text: ~13px at 1280x720 */
+
+  --r-slot: 17px;
+  --r-btn: 16px;
+  --r-title: 14px;
+  --r-panel: 22px;
+  --r-win: 32px;
+  --cell: 4.8rem;               /* item slot size */
+
+  /* rarity fills of item slots */
+  --c1: rgba(141, 148, 155, .6); --c2: rgba(95, 156, 70, .66); --c3: rgba(63, 134, 196, .66);
+  --c4: rgba(138, 92, 200, .72); --c5: rgba(217, 134, 47, .72); --c6: rgba(209, 75, 75, .72);
+  --c-common: #c9ced4; --c-uncommon: #7ed06a; --c-rare: #6fb6f2; --c-epic: #c39bf5; --c-legendary: #ffb35c; --c-mythic: #ff8a82;
+
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --u: clamp(44px, min(14vh, 12.5vw), 60px);   /* touch skill-cluster unit */
+
+  /* names used by components and the windows not rebuilt yet (legacy.css) */
+  --text: #fff; --text-dim: #d3ded6; --gold: #ffc63d; --gold-light: #ffe69a; --gold-dark: #b9822a; --bronze: #c99645;
+  --outline: rgba(0, 0, 0, .4); --hp: var(--red); --mp: var(--blue); --xp: var(--sun);
+  --z-white: #fff; --z-text: #fff; --z-dim: #d3ded6; --z-cream: #fff6e0; --z-soft: var(--fill); --z-tile: rgba(255, 255, 255, .09);
+  --z-hover: var(--fill); --z-sel: var(--fill-2); --z-surface: var(--glass); --z-panel: var(--win);
+  --z-accent: #ffe08a; --z-accent-glow: 0 0 16px 2px rgba(255, 255, 255, .28); --z-float: var(--ts);
+  --z-shadow: var(--shadow); --z-shadow-sm: 0 3px 10px rgba(0, 0, 0, .25);
+  --z-r: var(--r-panel); --z-r-sm: var(--r-slot); --z-r-lg: var(--r-panel); --z-r-tile: var(--r-slot);
+}
+.is-phone, .compact { --fs-s: 1rem; }

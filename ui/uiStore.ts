@@ -34,6 +34,8 @@ interface UiState {
   questLogTab: '' | 'MAIN' | 'SIDE';
   setQuestLogTab: (t: '' | 'MAIN' | 'SIDE') => void;
   settingsOpen: boolean;
+  menuOpen: boolean;                    // the Menu window (every mode / record / collection, ui/screens/GameMenu)
+  openMenu: (v: boolean) => void;
   todoPending: boolean;                 // set on Return to town after a defeat: the town popup opens once
   setTodoPending: (v: boolean) => void;
   todoTownOpen: boolean;                // "To do in town" popup
@@ -90,6 +92,8 @@ export const useUiStore = create<UiState>((set) => ({
   questLogTab: '',
   setQuestLogTab: (t) => set({ questLogTab: t }),
   settingsOpen: false,
+  menuOpen: false,
+  openMenu: (v) => set({ menuOpen: v }),
   todoPending: false,
   setTodoPending: (v) => set({ todoPending: v }),
   todoTownOpen: false,
@@ -129,7 +133,7 @@ export type { Rarity };
 /** True while any modal overlay (settings / codex / dialogs) is open. Esc closes these before toggling pause. */
 export function uiOverlayOpen(): boolean {
   const s = useUiStore.getState();
-  return s.settingsOpen || s.runUpgradesOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || s.questLogOpen || s.todoTownOpen || !!s.confirm || !!s.sellItem || !!s.buyItem || !!s.summonResults;
+  return s.menuOpen || s.settingsOpen || s.runUpgradesOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || s.questLogOpen || s.todoTownOpen || !!s.confirm || !!s.sellItem || !!s.buyItem || !!s.summonResults;
 }
 
 /** Closes the top-most overlay. Returns true if something was closed. */
@@ -147,5 +151,6 @@ export function closeTopOverlay(): boolean {
   if (s.goalsOpen) { s.openGoals(false); return true; }
   if (s.questLogOpen) { s.openQuestLog(false); return true; }
   if (s.todoTownOpen) { s.setTodoTownOpen(false); return true; }
+  if (s.menuOpen) { s.openMenu(false); return true; }
   return false;
 }

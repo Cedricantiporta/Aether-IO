@@ -8,7 +8,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { GameStatus } from '../types';
 import { HUD } from './hud/HUD';
 import { CurrencyFloat } from './hud/TopBars';
-import { UpgradeNotice } from './hud/UpgradeNotice';
 import { TouchControls } from './hud/TouchControls';
 import { InteractPrompt } from './hud/InteractPrompt';
 import { Dialogue } from './hud/Dialogue';
@@ -49,9 +48,10 @@ import { TutorialHint } from './hud/TutorialHint';
 import { QuestLog } from './screens/QuestLog';
 import { TodoInTown } from './screens/TodoInTown';
 import { SellDialog, BuyDialog, GlobalConfirm, SummonReveal } from './panels/Dialogs';
+import { GameMenu } from './screens/GameMenu';
+import { PlaceWatch } from './hud/PlaceWatch';
 import { TooltipLayer, hideTip } from './components/Tooltip';
 import { FishingHud } from './hud/FishingHud';
-import { CoopHud } from './hud/CoopHud';
 
 const HUD_STATUSES = new Set<GameStatus>([GameStatus.PLAYING, GameStatus.PAUSED, GameStatus.LEVEL_UP, GameStatus.INVENTORY, GameStatus.SHOP]);
 
@@ -67,6 +67,10 @@ export const GameUI: React.FC = () => {
   const inGame = HUD_STATUSES.has(status);
   const panels = inGame || village;
 
+  // any window over the game hides the HUD behind it
+  const overlay = useUiStore((s) => s.menuOpen || s.settingsOpen || s.runUpgradesOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || s.questLogOpen);
+  const win = overlay || (panels && (inv || shop || chr));
+
   // back from a character switch (page reload): straight into the town
   useEffect(() => { if (takeAutoplay()) useUiStore.getState().setCharSelect(false); }, []);
 
@@ -79,8 +83,8 @@ export const GameUI: React.FC = () => {
   useEffect(() => { hideTip(); }, [status, inv, shop, chr]);
 
   return (
-    // ph-* = which side panels are open (phones split the screen between two of them, see index.css v6)
-    <div className={`hud-root${panels && (inv || bagShop) ? ' ph-bag' : ''}${panels && shop && !summonTab ? ' ph-shop' : ''}${panels && chr ? ' ph-chr' : ''}`} style={{ zIndex: 10 }}>
+    // ph-* = which side panels are open (phones split the screen between two of them, see ui/styles/windows.css)
+    <div className={`hud-root${win ? ' win-open' : ''}${panels && (inv || bagShop) ? ' ph-bag' : ''}${panels && shop && !summonTab ? ' ph-shop' : ''}${panels && chr ? ' ph-chr' : ''}`} style={{ zIndex: 10 }}>
       {status === GameStatus.MENU && !titleDone && !charSelect && <TitleScreen />}
       {status === GameStatus.MENU && charSelect && <CharacterSelect />}
       {village && <VillageHUD />}
@@ -94,9 +98,7 @@ export const GameUI: React.FC = () => {
       {(village || inGame) && <Dialogue />}
       {village && <TownFade />}
       {village && <FishingHud />}
-      {(village || inGame) && <CoopHud />}
       {(village || inGame) && <CurrencyFloat />}
-      {(village || inGame) && <UpgradeNotice />}
       <AnimatePresence>
         {panels && (inv || bagShop) && <InventoryPanel key="inv" />}
         {panels && shop && !summonTab && <ShopPanel key="shop" />}
@@ -128,6 +130,8 @@ export const GameUI: React.FC = () => {
       <CodexDialog />
       <PetCollectionDialog />
       <GoalsDialog />
+      {village && <GameMenu />}
+      <PlaceWatch />
       <QuestLog />
       {village && <TodoInTown />}
       <GlobalConfirm />

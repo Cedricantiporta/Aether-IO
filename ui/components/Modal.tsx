@@ -35,15 +35,15 @@ const ModalBody: React.FC<ModalProps> = ({ open, onClose, title, ribbon, tone = 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="absolute inset-0 grid place-items-center pe" style={{ zIndex: z, background: `rgba(8,4,2,${dim})` }}
+        <motion.div className="absolute inset-0 grid place-items-center pe" style={{ zIndex: z, background: `rgba(var(--t),${dim * .6})` }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
           <motion.div initial={{ scale: .85, y: 24, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: .9, y: 10, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 26 }} style={{ width, maxWidth: '94vw', maxHeight: '92vh' }} className={`relative modal-card${full ? ' modal-full' : ''}`}>
-            <Panel className="flex flex-col" style={{ maxHeight: '92vh' }}>
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }} style={{ width, maxWidth: '96vw', maxHeight: '92vh' }} className={`relative modal-card${full ? ' modal-full' : ''}`}>
+            <Panel className="win" style={{ maxHeight: '92vh' }}>
               {title
                 ? <PanelHead icon={icon} title={title} onClose={onClose} />
                 : onClose && <div className="modal-bar"><CloseX onClick={onClose} /></div>}
-              <div className="flex-1 p-4 rpg-scroll" style={{ minHeight: 0 }}>{children}</div>
+              <div className="win-body rpg-scroll">{children}</div>
             </Panel>
           </motion.div>
         </motion.div>

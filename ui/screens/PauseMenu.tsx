@@ -1,7 +1,7 @@
 import { useInputMode } from '../lib/inputMode';
 import { ControllerMap } from '../components/ControllerMap';
 import React, { useState } from 'react';
-import { Layers, Play, Settings, BookOpen, Flag, Pause, Maximize, Swords, Monitor, Volume2, Gamepad2, UserRound, Bug, Repeat } from '../components/GoldIcons';
+import { Layers, Play, Settings, BookOpen, Flag, Pause, Maximize, Swords, Monitor, Volume2, Gamepad2, UserRound, Bug, Repeat, ScrollText, Trophy, Store } from '../components/GoldIcons';
 import { useShallow } from 'zustand/react/shallow';
 import { GameStatus } from '../../types';
 import { activeChar } from '../../characters';
@@ -16,7 +16,7 @@ import { Button, Slider, Toggle } from '../components/Button';
 import { useUiStore } from '../uiStore';
 import { DebugTab } from './DebugTab';
 import { CutePaw } from '../components/CuteIcons';
-import { usePetCollectionAlert } from '../lib/alerts';
+import { useMenuDots, openTownShop } from '../hud/Menus';
 import { useCoop } from '../../net/coopStore';
 import { leaveCoop } from '../../net/coop';
 import type { GraphicsQuality, Settings as SettingsT } from '../../storeTypes';
@@ -39,21 +39,26 @@ export const PauseMenu: React.FC = () => {
   const openRunUpgrades = useUiStore((s) => s.openRunUpgrades);
   const askConfirm = useUiStore((s) => s.askConfirm);
   const coopOn = useCoop((s) => s.state === 'connected');
-  const petDot = usePetCollectionAlert();
-  const blocked = useUiStore((s) => s.settingsOpen || s.runUpgradesOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || !!s.confirm);
+  const d = useMenuDots();
+  const blocked = useUiStore((s) => s.settingsOpen || s.runUpgradesOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || s.questLogOpen || !!s.confirm);
   return (
-    <Modal open={open} title="Paused" ribbon tone="gold" width="21rem" z={150} onClose={() => !blocked && togglePause()} onConfirm={blocked ? undefined : togglePause}>
-      <div className="flex flex-col gap-3 pt-2">
+    <Modal open={open} title="Paused" width="30rem" z={150} onClose={() => !blocked && togglePause()} onConfirm={blocked ? undefined : togglePause}>
+      <div className="pause">
         <Button variant="primary" size="lg" onClick={togglePause}><Play size={18} fill="currentColor" /> Resume</Button>
-        <Button onClick={() => openSettings(true)}><Settings size={16} /> Settings</Button>
-        <Button onClick={() => openRunUpgrades(true)}><Layers size={16} /> Run Upgrades</Button>
-        <Button onClick={() => openCodex(true)}><BookOpen size={16} /> Codex</Button>
-        <Button onClick={() => useUiStore.getState().openCollection(true)}><CutePaw size={16} /> Pet Collection{petDot && <i className="red-dot" />}</Button>
-        {coopOn && <Button onClick={() => { togglePause(); leaveCoop(); }} data-testid="pause-leave-coop"><UserRound size={16} /> Leave co-op</Button>}
+        <div className="pause-grid">
+          <Button onClick={() => openSettings(true)}><Settings size={16} /> Settings</Button>
+          <Button onClick={() => openRunUpgrades(true)}><Layers size={16} /> Run Upgrades</Button>
+          <Button onClick={() => useUiStore.getState().openQuestLog(true)} data-testid="pause-quests"><ScrollText size={16} /> Quests{d.quests && <i className="red-dot" />}</Button>
+          <Button onClick={() => useUiStore.getState().openGoals(true, 'ACHIEVEMENTS')} data-testid="pause-goals"><Trophy size={16} /> Goals{d.goals && <i className="red-dot" />}</Button>
+          <Button onClick={() => openCodex(true)}><BookOpen size={16} /> Codex</Button>
+          <Button onClick={() => useUiStore.getState().openCollection(true)}><CutePaw size={16} /> Pets{d.pets && <i className="red-dot" />}</Button>
+          <Button onClick={() => { togglePause(); openTownShop('SUMMON'); }} data-testid="pause-shop"><Store size={16} /> Shop</Button>
+          {coopOn && <Button onClick={() => { togglePause(); leaveCoop(); }} data-testid="pause-leave-coop"><UserRound size={16} /> Leave co-op</Button>}
+        </div>
         <Button variant="danger" onClick={() => askConfirm({ title: 'Abandon run?', body: 'You return to the town. Everything you looted is kept, and your xp is kept and the room bonus gold is paid out.', confirmLabel: 'Abandon', tone: 'danger', onConfirm: abandonRun })}>
           <Flag size={16} /> Abandon run
         </Button>
-        <div className="text-center rpg-label !text-[.6rem] flex items-center justify-center gap-1 kbd-hint"><Pause size={10} /> Press Esc to resume</div>
+        <div className="pause-hint kbd-hint"><Pause size={12} /> Press Esc to resume</div>
       </div>
     </Modal>
   );
@@ -107,7 +112,7 @@ export const SettingsDialog: React.FC = () => {
   const { hero, rank } = useGameStore(useShallow((s) => ({ hero: s.hero, rank: s.heroRank })));
   const me = activeChar();
   return (
-    <Modal open={open} onClose={() => close(false)} title="Settings" ribbon tone="blue" width="min(46rem, 96vw)" z={250} full>
+    <Modal open={open} onClose={() => close(false)} title="Settings" width="min(52rem, 96vw)" z={250} full>
       <div className="st" data-testid="settings-tabs">
         <nav className="st-nav" role="tablist">
           {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} className={`st-tab pe ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>{t.icon}<span>{t.label}</span></button>)}
@@ -213,7 +218,7 @@ export const SettingsDialog: React.FC = () => {
         </>)}
         </div>
       </div>
-      <div className="mt-3 flex justify-end gap-2"><span id="pause-footer-extra" className="contents" /><Button variant="primary" onClick={() => close(false)} style={{ minWidth: '9rem' }}>Done</Button></div>
+      <div className="st-foot"><span id="pause-footer-extra" className="contents" /><Button variant="primary" onClick={() => close(false)} style={{ minWidth: '9rem' }}>Done</Button></div>
     </Modal>
   );
 };

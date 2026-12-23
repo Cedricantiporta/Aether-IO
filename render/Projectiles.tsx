@@ -1,4 +1,5 @@
 // Instanced projectile renderers (player + enemy) with particle trails and shader-based fireball / tornado.
+import { useWeaponKit } from './weaponKit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import React, { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -81,6 +82,7 @@ function arrow(shaft: string, head: string, fletch: string, glowHead?: string, l
 type MeshSet = { meshes: InstancedMesh[] };
 
 export function Projectiles() {
+  const kit = useWeaponKit();   // thrown axes use the real axe models
   const sys = useMemo(() => {
     const group = new Group();
     const lit = litMat({ roughness: 0.55, metalness: 0.2 });
@@ -224,7 +226,7 @@ export function Projectiles() {
     } as Record<string, InstancedMesh[]>;
     for (const k in S) if (k !== 'FIREBALL' && k !== 'STORM') S[k].forEach((m) => { if (m.material === lit) m.castShadow = false; });
     return { group, S, E, fireMat, tornMat };
-  }, []);
+  }, [kit]);
 
   const counts = useMemo(() => ({} as Record<string, number>), []);
   const o = useMemo(() => new Object3D(), []);

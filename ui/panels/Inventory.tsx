@@ -1,7 +1,7 @@
 import { betterGearIds } from '../lib/alerts';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ChevronDown, LayoutGrid, Sword, Shield, Gem, FlaskConical, Hexagon, PawPrint, Ellipsis, Swords, Heart, Wind } from '../components/GoldIcons';
+import { ChevronDown } from '../components/GoldIcons';
 import { useGameStore, calculateTotalCP, calculateItemCP, RANK_REQ, itemReq, RARITY_COLOR } from '../../store';
 import { useShallow } from 'zustand/react/shallow';
 import type { Item } from '../../types';
@@ -9,7 +9,9 @@ import type { EquipSlot } from '../../storeTypes';
 import { Panel, PanelHead, CurrencyPill } from '../components/Frame';
 import { BagGlyph } from '../components/ItemArt';
 import { ItemSlot } from '../components/ItemSlot';
-import { HERO_ICON } from '../hud/TopBars';
+import { ItemTipCard } from '../components/ItemTip';
+import { Tabs } from '../components/Tabs';
+import { heroArt } from '../lib/heroArt';
 import { useUiStore } from '../uiStore';
 import { SORTS, isGear, sortedItems, sellPrice, RARITY_TEXT } from '../lib/game';
 import { canUseClass } from '../../itemClass';
@@ -28,18 +30,17 @@ const DollSlot: React.FC<{ slot: EquipSlot; label: string; item: Item | null; on
   const { hot, props } = useDrop((d) => d.from === 'BAG' && d.item.type.toLowerCase() === slot, (d) => equip(d.item));
   return (
     <div className={`flex flex-col items-center gap-1 drop-zone ${hot ? 'drop-hot' : ''}`} {...props}>
-      <ItemSlot item={item} size="var(--cell)" iconSize="78%" fluid={false} onClick={item ? onClick : undefined} emptyLabel={label} tooltip="sell" compare={false} className={item ? '' : 'hoverable'}
+      <ItemSlot item={item} size="var(--cell)" iconSize="78%" fluid={false} onClick={item ? onClick : undefined} emptyLabel=" " tooltip="sell" compare={false} className={item ? '' : 'hoverable'}
         drag={item ? { from: 'EQUIP', item, slot } : null} />
-      <span className="rpg-label !text-[.5rem]">{label}</span>
+      <span className="doll-lbl">{label}</span>
     </div>
   );
 };
 
 type Cat = 'ALL' | 'WEAPON' | 'ARMOR' | 'ACCESSORY' | 'CONSUMABLE' | 'MATERIAL' | 'PET' | 'ETC';
 // four top tabs (MMO style): everything / weapons and armour / accessories and pets / consumables, materials, goods
-const CATS: { id: Cat; label: string; icon: React.ReactNode }[] = [
-  { id: 'ALL', label: 'All', icon: <LayoutGrid size={15} /> }, { id: 'WEAPON', label: 'Equipment', icon: <Sword size={15} /> },
-  { id: 'ACCESSORY', label: 'Accessories', icon: <Gem size={15} /> }, { id: 'ETC', label: 'Other', icon: <Ellipsis size={15} /> },
+const CATS: { id: Cat; label: string }[] = [
+  { id: 'ALL', label: 'All' }, { id: 'WEAPON', label: 'Gear' }, { id: 'ACCESSORY', label: 'Trinkets' }, { id: 'ETC', label: 'Other' },
 ];
 const catOf = (it: Item): Cat => it.type === 'WEAPON' || it.type === 'ARMOR' || it.type === 'HELMET' || it.type === 'GLOVES' || it.type === 'BOOTS' ? 'WEAPON'
   : it.type === 'ACCESSORY' || it.type === 'PET' || it.type === 'TOOL' ? 'ACCESSORY' : 'ETC';
@@ -89,7 +90,9 @@ export const InventoryPanel: React.FC = () => {
   const equipOpen = split ? equipSplit : equipWide;
   const setEquipOpen = split ? setEquipSplit : setEquipWide;
   const armed = useRef<string | null>(null);   // touch: the first tap shows the item's tooltip, a second tap equips / drinks
-  const HeroIcon = HERO_ICON[hero];
+  const chrOpen = useGameStore((s) => s.isCharacterSheetOpen);
+  const solo = !shopTab && !chrOpen;   // alone: the centred window with a detail pane; beside a shop / the hero sheet: the side panel
+  const [pick, setPick] = useState<string | null>(null);
 
   const sorted = inventory;   // manual order: drag items onto each other to swap them, Sort orders the bag once
 
@@ -107,8 +110,12 @@ export const InventoryPanel: React.FC = () => {
     if (shopTab === 'WAREHOUSE') { deposit(it.id); return; }
     if (shopTab === 'BLACKSMITH') { setSelected(it); return; }
     if (shopTab === 'SUPPLIES' || shopTab === 'PETS') { setSell(it); return; }
-    if (device.touch && armed.current !== it.id) { armed.current = it.id; return; }
+    if (solo) { if (pick !== it.id) { setPick(it.id); return; } }   // first click shows it on the right, the second one uses it
+    else if (device.touch && armed.current !== it.id) { armed.current = it.id; return; }
     armed.current = null;
+    use(it);
+  };
+  const use = (it: Item) => {
     if (it.type === 'ELIXIR') { drinkElixir(it); return; }   // drink: buff for the next run (or the rest of this one)
     if ((isGear(it) && !lockedFor(it)) || it.type === 'TOOL') equipItem(it);
   };
@@ -123,70 +130,43 @@ export const InventoryPanel: React.FC = () => {
   const better = useMemo(() => betterGearIds(inventory, equipment, hero, rank), [inventory, equipment, hero, rank]);
   const betterCats = useMemo(() => { const c = new Set<string>(); for (const i of inventory) if (better.has(i.id)) { c.add(catOf(i)); c.add('ALL'); } return c; }, [inventory, better]);
   const empty = cat === 'ALL' ? Math.max(0, max - inventory.length) : Math.max(0, Math.max(12, Math.ceil(shown.length / 4) * 4 + 4) - shown.length);
-  const chips: [React.ReactNode, string, string][] = [
-    [<Heart size={12} key="h" />, 'HP', String(Math.round(stats.maxHealth))], [<Swords size={12} key="d" />, 'DMG', String(Math.round(stats.damage))],
-    [<Shield size={12} key="s" />, 'DEF', stats.defense.toFixed(0)], [<Wind size={12} key="w" />, 'SPD', stats.moveSpeed.toFixed(1)],
+  const chips: [string, string][] = [
+    ['Health', String(Math.round(stats.maxHealth))], ['Attack', String(Math.round(stats.damage))],
+    ['Defense', stats.defense.toFixed(0)], ['Speed', stats.moveSpeed.toFixed(1)],
   ];
-
-  return (
-    <motion.div initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="absolute pe flex side-panel bag-side" style={{ left: '.7rem', top: '.7rem', bottom: '.7rem', width: '30rem', zIndex: 40 }}>
-      <Panel className={`flex flex-col w-full min-h-0 drop-zone ${bagDrop.hot ? 'drop-hot' : ''}`} {...bagDrop.props}>
-        <PanelHead icon={<BagGlyph size={34} />} title="Bag" onClose={invOpen ? toggleInventory : closeAllUI}
-          right={<CurrencyPill icon={null} label="CP" value={calculateTotalCP(stats).toLocaleString()} />} />
-        {/* equipped (collapsible paper doll) */}
-        <div className="bag-equip">
-          <button className="bag-equip-head" onClick={() => setEquipOpen((v) => !v)} aria-expanded={equipOpen}>
-            <span className="flex items-center gap-1.5"><HeroIcon size={14} /> Equipped <span className="rpg-num text-white">Lv {level}</span></span>
-            <span className="flex items-center gap-2.5 rpg-num">
-              {chips.map(([ic, l, v]) => <span key={l} className="flex items-center gap-1 text-[var(--gold-light)]" title={l}>{ic}{v}</span>)}
-              <ChevronDown size={16} style={{ transform: equipOpen ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />
-            </span>
-          </button>
-          {equipOpen && (
-            <div className="bag-equip-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 4.2rem)', justifyContent: 'center', gap: '.25rem .9rem' }} data-testid="paper-doll">
-              <span />
-              <DollSlot slot="helmet" label="Helmet" item={equipment.helmet} onClick={() => clickWorn('helmet')} />
-              <span />
-              <DollSlot slot="weapon" label="Weapon" item={equipment.weapon} onClick={() => clickWorn('weapon')} />
-              <DollSlot slot="armor" label="Armor" item={equipment.armor} onClick={() => clickWorn('armor')} />
-              <DollSlot slot="gloves" label="Gloves" item={equipment.gloves} onClick={() => clickWorn('gloves')} />
-              <DollSlot slot="accessory" label="Accessory" item={equipment.accessory} onClick={() => clickWorn('accessory')} />
-              <DollSlot slot="boots" label="Boots" item={equipment.boots} onClick={() => clickWorn('boots')} />
-              <DollSlot slot="pet" label="Pet" item={equipment.pet} onClick={() => clickWorn('pet')} />
-            </div>
-          )}
-        </div>
-        <div className="flex-1 min-h-0 flex flex-col">
-          <nav className="bag-tabs">
-            {CATS.map((c) => (
-              <button key={c.id} className={`bag-tab relative ${cat === c.id ? 'is-active' : ''}`} onClick={() => setCat(c.id)}>{c.icon}<span>{c.label}</span>{betterCats.has(c.id) && <i className="red-dot" data-testid="cat-dot" />}</button>
-            ))}
-          </nav>
-          <div className="flex-1 min-w-0 min-h-0 rpg-scroll p-2.5">
-            <div className="bag-grid slot-grid">
-              {shown.map((it, i) => (
-                <DropCell key={`${it.id}-${i}`} accept={(d) => d.from === 'BAG' && d.item.id !== it.id} onDrop={(d) => reorderItems('inventory', reorder(inventory, d.item.id, it.id))}>
-                  <ItemSlot item={it} fluid size="100%" iconSize="78%" locked={lockedFor(it)} onSeen={it.isNew ? () => seeItem(it.id) : undefined} selected={!!selectedLive && selectedLive === it && shopTab === 'BLACKSMITH'}
-                    onClick={() => click(it)} tooltip="sell" drag={delMode || sellMode ? null : { from: 'BAG', item: it }} className={(delMode || sellMode) && delSel.includes(it.id) ? (sellMode ? 'is-sell' : 'is-del') : delMode || sellMode ? 'del-pick' : ''}>
-                    {better.has(it.id) ? <i className="red-dot" data-testid="item-dot" /> : it.isNew ? <i className="new-dot" data-testid="new-dot" /> : null}
-                  </ItemSlot>
-                </DropCell>
-              ))}
-              {Array.from({ length: empty }).map((_, i) => (
-                <DropCell key={`e${i}`} accept={(d) => d.from === 'BAG'} onDrop={(d) => reorderItems('inventory', reorder(inventory, d.item.id, null))}>
-                  <div className="rpg-slot fluid is-empty" style={{ ['--slot' as any]: '100%' }}><span className="slot-plus-faint">+</span></div>
-                </DropCell>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="bag-foot">
-          {/* (owner) bag count on the same row as the buttons; no gold here (the HUD shows it) */}
-          <div className="bag-foot-info">
-            <span className="flex items-center gap-1.5 rpg-label !text-[.66rem]"><BagGlyph size={16} /> <span className="rpg-num text-white">{inventory.length}/{max}</span></span>
-          </div>
-          <div className="bag-foot-btns">
+  const picked = solo && pick ? inventory.find((i) => i.id === pick) ?? null : null;
+  const usable = !!picked && (picked.type === 'ELIXIR' || picked.type === 'TOOL' || (isGear(picked) && !lockedFor(picked)));
+  const tabs = <Tabs<Cat> className="bag-tabs" value={cat} onChange={setCat} items={CATS.map((c) => ({ id: c.id, label: c.label, dot: betterCats.has(c.id), testid: `bag-tab-${c.id}` }))} />;
+  const dollSlot = (slot: EquipSlot, label: string) => <DollSlot slot={slot} label={label} item={equipment[slot]} onClick={() => clickWorn(slot)} />;
+  const statList = (
+    <div className="bag-stats">
+      <div className="bag-power"><span>Power</span><b>{calculateTotalCP(stats).toLocaleString()}</b></div>
+      <div className="bag-stat-grid">{chips.map(([l, v]) => <div key={l}><span>{l}</span><b>{v}</b></div>)}</div>
+    </div>
+  );
+  const grid = (
+    <div className="bag-grid-wrap rpg-scroll">
+      <div className="bag-grid slot-grid">
+        {shown.map((it, i) => (
+          <DropCell key={`${it.id}-${i}`} accept={(d) => d.from === 'BAG' && d.item.id !== it.id} onDrop={(d) => reorderItems('inventory', reorder(inventory, d.item.id, it.id))}>
+            <ItemSlot item={it} fluid size="100%" iconSize="78%" locked={lockedFor(it)} onSeen={it.isNew ? () => seeItem(it.id) : undefined} selected={(!!selectedLive && selectedLive === it && shopTab === 'BLACKSMITH') || (!!picked && picked.id === it.id)}
+              onClick={() => click(it)} tooltip="sell" drag={delMode || sellMode ? null : { from: 'BAG', item: it }} className={(delMode || sellMode) && delSel.includes(it.id) ? (sellMode ? 'is-sell' : 'is-del') : delMode || sellMode ? 'del-pick' : ''}>
+              {better.has(it.id) ? <i className="red-dot" data-testid="item-dot" /> : it.isNew ? <i className="new-dot" data-testid="new-dot" /> : null}
+            </ItemSlot>
+          </DropCell>
+        ))}
+        {Array.from({ length: empty }).map((_, i) => (
+          <DropCell key={`e${i}`} accept={(d) => d.from === 'BAG'} onDrop={(d) => reorderItems('inventory', reorder(inventory, d.item.id, null))}>
+            <div className="rpg-slot fluid is-empty" style={{ ['--slot' as any]: '100%' }} />
+          </DropCell>
+        ))}
+      </div>
+    </div>
+  );
+  const foot = (
+    <div className="bag-foot">
+      <span className="bag-count">{inventory.length} of {max} used</span>
+      <div className="bag-foot-btns">
             {sellMode ? (<>
               <button className="rpg-btn rpg-btn-sm" onClick={exitDel}>Cancel</button>
               <button className="rpg-btn rpg-btn-primary rpg-btn-sm" disabled={!delSel.length} data-testid="bag-sell-go" onClick={bulkSell}>
@@ -210,10 +190,64 @@ export const InventoryPanel: React.FC = () => {
               <button className="rpg-btn rpg-btn-sm" onClick={() => setDelMode(true)} title="Select items to recycle into shards" data-testid="bag-del">Recycle</button>
               <button className="rpg-btn rpg-btn-sm" onClick={() => { const n = (sortIdx + 1) % SORTS.length; setSortIdx(n); reorderItems('inventory', sortedItems(inventory, SORTS[n], calculateItemCP)); }}
                 title={`Sort by ${SORTS[(sortIdx + 1) % SORTS.length].toLowerCase()}`}>Sort</button>
-              <button className="rpg-btn rpg-btn-primary rpg-btn-sm" onClick={autoEquip}>Auto equip</button>
+              <button className="rpg-btn rpg-btn-primary rpg-btn-sm" onClick={autoEquip} data-testid="bag-auto">Equip best</button>
             </>)}
+      </div>
+    </div>
+  );
+
+  const head = <PanelHead icon={<BagGlyph size={34} />} title="Bag" onClose={invOpen ? toggleInventory : closeAllUI} tabs={solo ? tabs : undefined} />;
+  if (solo) return (
+    <motion.div key="solo" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .97 }} transition={{ duration: .16 }}
+      className="win-shade pe" onPointerDown={(e) => { if (e.target === e.currentTarget) toggleInventory(); }}>
+      <Panel className={`win win-bag drop-zone ${bagDrop.hot ? 'drop-hot' : ''}`} {...bagDrop.props}>
+        {head}
+        <div className="bag-body">
+          <div className="bag-left rpg-scroll">
+            <div className="doll" data-testid="paper-doll">
+              <div>{dollSlot('helmet', 'Helmet')}{dollSlot('weapon', 'Weapon')}{dollSlot('gloves', 'Gloves')}{dollSlot('accessory', 'Accessory')}</div>
+              <img className="doll-hero" src={heroArt(hero)} alt="" draggable={false} />
+              <div>{dollSlot('armor', 'Armor')}{dollSlot('boots', 'Boots')}{dollSlot('pet', 'Pet')}</div>
+            </div>
+            {statList}
+          </div>
+          {grid}
+          <div className="bag-detail" data-testid="bag-detail">
+            {picked ? (<>
+              <div className="bag-detail-scroll rpg-scroll">
+                <ItemSlot item={picked} size="5.4rem" iconSize="78%" tooltip="none" noTip />
+                <ItemTipCard item={picked} price="sell" />
+              </div>
+              {usable && <button type="button" className="rpg-btn rpg-btn-primary" data-testid="bag-use" onClick={() => use(picked)}>{picked.type === 'ELIXIR' ? 'Drink' : 'Equip'}</button>}
+            </>) : <p className="bag-detail-none">Pick an item to see it here.</p>}
           </div>
         </div>
+        {foot}
+      </Panel>
+    </motion.div>
+  );
+  return (
+    <motion.div key="side" initial={{ x: '-105%' }} animate={{ x: 0 }} exit={{ x: '-105%' }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+      className="side-panel bag-side pe">
+      <Panel className={`win drop-zone ${bagDrop.hot ? 'drop-hot' : ''}`} {...bagDrop.props}>
+        {head}
+        {/* equipped (collapsible paper doll) */}
+        <div className="bag-equip">
+          <button className="bag-equip-head" onClick={() => setEquipOpen((v) => !v)} aria-expanded={equipOpen}>
+            <span>Equipped · Lv {level}</span>
+            <span className="bag-equip-cp">Power <b>{calculateTotalCP(stats).toLocaleString()}</b><ChevronDown size={16} style={{ transform: equipOpen ? 'rotate(180deg)' : undefined }} /></span>
+          </button>
+          {equipOpen && (
+            <div className="bag-equip-row" data-testid="paper-doll">
+              <span />{dollSlot('helmet', 'Helmet')}<span />
+              {dollSlot('weapon', 'Weapon')}{dollSlot('armor', 'Armor')}{dollSlot('gloves', 'Gloves')}
+              {dollSlot('accessory', 'Accessory')}{dollSlot('boots', 'Boots')}{dollSlot('pet', 'Pet')}
+            </div>
+          )}
+        </div>
+        {tabs}
+        {grid}
+        {foot}
       </Panel>
     </motion.div>
   );

@@ -1,5 +1,5 @@
 // Design tokens that JavaScript needs too (rarity / hero colours). The rest of the tokens (surfaces, ink,
-// radii, safe areas, type scale) live as CSS variables at the top of index.css.
+// radii, safe areas, type scale) live as CSS variables at the top of ui/styles/tokens.css.
 // `installTheme()` mirrors this palette onto :root as CSS variables so there is exactly one source.
 import type { HeroClass, Rarity } from '../types';
 

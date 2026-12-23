@@ -1,4 +1,5 @@
 // The player hero: KayKit skinned model + animation state machine, weapons, status FX, bars, earthwall, axe spin.
+import { useWeaponKit } from './weaponKit';
 import { activeChar } from '../characters';
 import { liftAt } from './lift';
 import { titleOf } from '../achievements';
@@ -22,7 +23,7 @@ import { CELL, FX, dustPuff, embers, sparks, flashStar } from './fx';
 import { GB, TAU, angleLerp, clamp, damp, glowMat, litMat, mulberry32, setInst } from './util';
 import { useCharacterInstance, useClips, upperBody, CharKey } from './characters';
 import { PICKAXE_ID } from '../itemClass';
-import { NECRO_TINT, HANDSLOT_QUAT, RARITY_ACCENT, RARITY_TIER, makeAxe, makeBow, makeStaff, makeSword, makeShield, makePickaxe, wopts, WeaponGeo, type WOpts } from './weapons';
+import { NECRO_TINT, HANDSLOT_QUAT, SHIELD_QUAT, RARITY_ACCENT, RARITY_TIER, makeAxe, makeBow, makeStaff, makeSword, makeShield, makePickaxe, wopts, WeaponGeo, type WOpts } from './weapons';
 import { gradeOf } from '../grade';
 import { makeBeamMaterial } from './beam';
 import { isLobbyStatus } from './CameraRig';
@@ -33,7 +34,7 @@ import { useUiStore } from '../ui/uiStore';
 
 const CHAR: Record<HeroClass, CharKey> = { ARCHER: 'ARCHER', WIZARD: 'WIZARD', BARBARIAN: 'BARBARIAN', KNIGHT: 'KNIGHT', NECROMANCER: 'ROGUE' };
 /** Knight shield placement in the left hand slot (bone space). */
-const SHIELD_POS: [number, number, number] = [0, 0.05, 0.12], SHIELD_ROT: [number, number, number] = [Math.PI / 2, Math.PI / 2, 0], SHIELD_SCALE = 0.9;
+const SHIELD_POS: [number, number, number] = [0, 0.16, 0.12], SHIELD_SCALE = 0.9;
 const GHOST_TINT: Record<HeroClass, number> = { ARCHER: 0x7dff9a, WIZARD: 0x8fb0ff, BARBARIAN: 0xff9a6a, KNIGHT: 0xffe08a, NECROMANCER: 0xb08aff };
 
 const _col = new Color();
@@ -72,6 +73,7 @@ function HeroModel({ cls, q }: { cls: HeroClass; q: QualityCfg }) {
     const t = activeChar()?.tint ?? '#ffffff';
     for (const mt of ch.mats as MeshStandardMaterial[]) if (mt.color) { mt.color.set(t); if (cls === 'NECROMANCER') mt.color.multiply(NECRO_TINT); }
   }, [ch, cls]);
+  const kit = useWeaponKit();   // rebuild the held weapon / shield once the real models are in
   const rarity = useGameStore((s) => s.equipment?.weapon?.rarity) || 'COMMON';
   const wgrade = useGameStore((s) => (s.equipment?.weapon ? gradeOf(s.equipment.weapon) : 'MID'));
   const isPick = useGameStore((s) => s.equipment?.weapon?.id === PICKAXE_ID);   // the Mining Pickaxe is the equipped weapon: shown in hand instead of the class weapon
@@ -114,7 +116,7 @@ function HeroModel({ cls, q }: { cls: HeroClass; q: QualityCfg }) {
     (grp as any).userData.tier = tier;
     const g = grp;
     return () => { S.current.wpn = null; S.current.wfx = null; S.current.wpnGlow = null; ch.handR!.remove(g); w.body.dispose(); w.glow.dispose(); for (const sp of w.spins ?? []) sp.geo.dispose(); (body.material as any).dispose(); (glowM.material as any).dispose(); };
-  }, [ch, cls, rarity, wgrade, weaponGlowKey, isPick]);
+  }, [ch, cls, rarity, wgrade, weaponGlowKey, isPick, kit]);
 
   // ---- the knight's shield on the left arm (tinted like the weapon's rarity)
   useEffect(() => {
@@ -122,7 +124,7 @@ function HeroModel({ cls, q }: { cls: HeroClass; q: QualityCfg }) {
     const tier = RARITY_TIER[rarity] ?? 0, accent = RARITY_ACCENT[rarity] || RARITY_ACCENT.COMMON;
     const wo = wopts(rarity, wgrade), w = makeShield(accent, tier, wo);
     const grp = new Group();
-    grp.position.set(SHIELD_POS[0], SHIELD_POS[1], SHIELD_POS[2]); grp.rotation.set(SHIELD_ROT[0], SHIELD_ROT[1], SHIELD_ROT[2]);
+    grp.position.set(SHIELD_POS[0], SHIELD_POS[1], SHIELD_POS[2]); grp.quaternion.copy(SHIELD_QUAT);
     grp.scale.setScalar(SHIELD_SCALE);
     const body = new Mesh(w.body, litMat({ roughness: 0.45, metalness: 0.4 })); body.castShadow = true;
     const glowM = new Mesh(w.glow, new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.6, 1.6, 1.6) }));
@@ -131,7 +133,7 @@ function HeroModel({ cls, q }: { cls: HeroClass; q: QualityCfg }) {
     ch.handL.add(grp);
     S.current.sfx = { mat: glowM.material as MeshBasicMaterial, base: 1.6, L: wo.r!, g: wo.g!, grp, tip: w.tip, spins, acc: 0 };
     return () => { S.current.sfx = null; ch.handL!.remove(grp); w.body.dispose(); w.glow.dispose(); for (const sp of w.spins ?? []) sp.geo.dispose(); (body.material as any).dispose(); (glowM.material as any).dispose(); };
-  }, [ch, cls, rarity, wgrade]);
+  }, [ch, cls, rarity, wgrade, kit]);
 
   // ---- gear look: the model keeps its original design; equipped gear recolours its parts by rarity
   // (re-applied only when a slot's rarity changes; runs after the outfit tint above)
@@ -571,10 +573,11 @@ function EarthWall() {
 function AxeSpin() {
   const N = 6;
   const ref = useRef<InstancedMesh>(null!);
+  const kit = useWeaponKit();
   const { geo, geoGlow, mat, glow } = useMemo(() => {
     const w = makeAxe('#ffb060', 2);
     return { geo: w.body, geoGlow: w.glow, mat: litMat({ roughness: 0.4, metalness: 0.4 }), glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.8, 1.4, 1) }) };
-  }, []);
+  }, [kit]);
   const ref2 = useRef<InstancedMesh>(null!);
   useFrame(({ clock }, dt0) => {
     const m = ref.current, m2 = ref2.current; if (!m) return;

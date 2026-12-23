@@ -1,5 +1,5 @@
-// Active quest tracker (Korean-MMO style): right side, under the menu icons. Main quest first (gold), then accepted
-// NPC side quests, each with its objective, progress and (in town) the distance to where it continues.
+// Quest card under the vitals: the tracked quest, the others behind a "+N side quests" pill (objective, progress and,
+// in town, the distance to where it continues).
 // Click = auto-path to where the quest continues (trackAndGo); a tracked, not yet accepted side quest shows "Talk to <giver>".
 import { GameStatus } from '../../types';
 import { useUiStore } from '../uiStore';
@@ -45,9 +45,6 @@ export function trackAndGo(key: string): void {
   if (inRun) { const t = npcQuestNav(d); if (t && !t.field) offerTeleport(go); return; }
   go();
 }
-/** Rows the tracker shows at once (owner: 3, the main quest included). */
-const TRACK_MAX = 3;
-
 /** Distance readout of one tracker row ("42 m", "castle", "here"), written by the shared rAF loop (no React renders). */
 function useDistance(get: () => NavTarget | null) {
   const ref = useRef<HTMLSpanElement>(null), acc = useRef(1), last = useRef('');
@@ -80,7 +77,7 @@ const MainRow: React.FC<{ main: StoryStep }> = ({ main }) => {
   const goods = main.deliver ? LOOT_BY_ID[main.deliver.id]?.name : '';
   return (
     <div className="qt-row main" data-k="main" data-s={main.deliver && have >= c ? 'done' : undefined} data-testid="main-quest-row" role="button" title="Click: auto-path" onClick={click}>
-      <div className="qt-head"><i className="qt-mark">{main.deliver && have >= c ? '\u2713' : '!'}</i><span>Main Quest</span><span className="qt-dist" ref={dist} /></div>
+      <div className="qt-head"><span>Main Quest</span><span className="qt-dist" ref={dist} /></div>
       {/* (owner: no progress bars - the count sits on the title line, the list stays short) */}
       <div className="qt-title">{main.title}{c > 1 || main.deliver ? <b className="qt-n">{have} / {c}{goods ? ` ${goods}` : ''}</b> : null}</div>
       <div className="qt-line"><b style={{ fontWeight: 500, opacity: 0.85 }}>{main.deliver && have >= c ? `Bring them to ${main.npc}` : main.line}</b></div>
@@ -100,7 +97,7 @@ const SideRow: React.FC<{ d: NpcQuestDef }> = ({ d }) => {
         if (useGameStore.getState().status === GameStatus.PLAYING) { if (!(ready && offerTeleport(go))) useUiStore.getState().openQuestLogOn('side:' + d.id); return; }
         go();
       }}>
-      <div className="qt-head"><i className="qt-mark">{ready ? '\u2713' : '!'}</i><span>{ready ? `Return to ${npcQuestTurnIn(d)}` : d.giver}</span><span className="qt-dist" ref={dist} /></div>
+      <div className="qt-head"><span>{ready ? `Return to ${npcQuestTurnIn(d)}` : d.giver}</span><span className="qt-dist" ref={dist} /></div>
       <div className="qt-title">{d.title}{o.type !== 'TALK' && o.type !== 'LISTEN' && <b className="qt-n">{n} / {c}</b>}</div>
       {o.type === 'TALK' || o.type === 'LISTEN'
         ? <div className="qt-line"><b>{ready ? 'Done' : d.summary}</b></div>
@@ -114,7 +111,7 @@ const OfferRow: React.FC<{ d: NpcQuestDef }> = ({ d }) => {
   const dist = useDistance(() => offerNav(d));
   return (
     <div data-k="npc" className="qt-row npc" data-testid="npc-offer-row" role="button" title="Click: auto-path" onClick={() => goTalk(d.giver)}>
-      <div className="qt-head"><i className="qt-mark">!</i><span>{d.giver}</span><span className="qt-dist" ref={dist} /></div>
+      <div className="qt-head"><span>{d.giver}</span><span className="qt-dist" ref={dist} /></div>
       <div className="qt-title">{d.title}</div>
       <div className="qt-line"><b>{`Talk to ${d.giver}`}</b></div>
     </div>
@@ -127,7 +124,7 @@ const MeetRow: React.FC<{ b: Beat }> = ({ b }) => {
   const main = !!b.story;
   return (
     <div data-k={main ? 'main' : 'npc'} className={`qt-row ${main ? 'main' : 'npc'}`} data-testid="meet-row" role="button" title="Click: auto-path" onClick={() => goTalk(b.who)}>
-      <div className="qt-head"><i className="qt-mark">!</i><span>{main ? 'Main Quest' : b.who}</span><span className="qt-dist" ref={dist} /></div>
+      <div className="qt-head"><span>{main ? 'Main Quest' : b.who}</span><span className="qt-dist" ref={dist} /></div>
       <div className="qt-title">{b.title}</div>
       <div className="qt-line"><b>{`Talk to ${b.who}`}</b></div>
     </div>
@@ -135,32 +132,31 @@ const MeetRow: React.FC<{ b: Beat }> = ({ b }) => {
 };
 
 export const QuestTracker: React.FC = () => {
-  // NPC side quests (blue book icon): accepted, not yet handed in
   const nq = useGameStore((s) => s.npcQuests), unlocks = useGameStore((s) => s.unlocks);
   const story = NPC_QUESTS.filter((d) => npcQuestStatus(d, nq, 1) === 'ACTIVE');
   const main = useGameStore((s) => liveStep(s));   // (a still-locked main step is hidden: questUnlocks.ts)
   const heroRank = useGameStore((s) => s.heroRank);
+  const tracked = useUiStore((s) => s.trackedQuest);
+  const [open, setOpen] = React.useState(false);
   const meet = pendingBeats(unlocks);
   const offers = NPC_QUESTS.filter((d) => npcQuestStatus(d, nq, heroRank) === 'AVAILABLE');   // open, waiting for a talk with the giver
-  if (story.length === 0 && !main && !meet.length && !offers.length) return null;
   const inv = useGameStore.getState().inventory;
-  // (owner) at most 3 rows: the main quest (or who to see for it), people to talk to, ready to hand in, then the rest
-  const mainMeet = meet.filter((b) => b.story), sideMeet = meet.filter((b) => !b.story);
-  let room = TRACK_MAX - (main ? 1 : 0) - Math.min(1, mainMeet.length);
-  const sm = sideMeet.slice(0, Math.max(0, room)); room -= sm.length;
-  const of = offers.slice(0, Math.max(0, room)); room -= of.length;
-  const rest = [
-    ...story.filter((d) => npcQuestReady(d, nq, inv)),
-    ...story.filter((d) => !npcQuestReady(d, nq, inv)),
-  ].slice(0, Math.max(0, room));
+  // one card (the tracked quest, else the main quest, else the first one); the others sit behind "+N side quests"
+  const rows: { key: string; node: React.ReactNode }[] = [];
+  const mainMeet = meet.filter((b) => b.story);
+  if (main) rows.push({ key: 'main', node: <MainRow key="main" main={main} /> });
+  else if (mainMeet[0]) rows.push({ key: 'main', node: <MeetRow key="main" b={mainMeet[0]} /> });
+  for (const b of meet) if (!b.story) rows.push({ key: 'meet:' + b.id, node: <MeetRow key={b.id} b={b} /> });
+  for (const d of [...story.filter((x) => npcQuestReady(x, nq, inv)), ...story.filter((x) => !npcQuestReady(x, nq, inv))]) rows.push({ key: 'side:' + d.id, node: <SideRow key={d.id} d={d} /> });
+  for (const d of offers) rows.push({ key: 'side:' + d.id, node: <OfferRow key={d.id} d={d} /> });
+  if (!rows.length) return null;
+  const first = rows.find((r) => r.key === tracked) ?? rows[0];
+  const rest = rows.filter((r) => r !== first);
   return (
     <div className="qt pe" data-testid="quest-tracker">
-      {/* (owner: no 'Received ...' lines under the tracker - the loot feed already shows rewards) */}
-      {main && <MainRow main={main} />}
-      {!main && mainMeet[0] && <MeetRow b={mainMeet[0]} />}
-      {sm.map((b) => <MeetRow key={b.id} b={b} />)}
-      {of.map((d) => <OfferRow key={d.id} d={d} />)}
-      {rest.map((d) => <SideRow key={d.id} d={d} />)}
+      {first.node}
+      {rest.length > 0 && <button type="button" className="qt-more" data-testid="quest-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Hide' : `+${rest.length} side quest${rest.length > 1 ? 's' : ''}`}</button>}
+      {open && <div className="qt-list">{rest.map((r) => r.node)}<button type="button" className="qt-more" onClick={() => useUiStore.getState().openQuestLog(true)}>Open quest log</button></div>}
     </div>
   );
 };

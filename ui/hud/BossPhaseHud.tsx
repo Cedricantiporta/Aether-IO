@@ -39,12 +39,12 @@ export const BossPhaseHud: React.FC = () => {
   return (
     <>
       <div ref={tint} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0, zIndex: 2 }} />
-      <div ref={box} style={{ position: 'absolute', pointerEvents: 'none', textAlign: 'center', display: 'none', top: '23%', left: 0, right: 0, zIndex: 4 }}>
-        <div ref={name} style={{ fontSize: 'clamp(1.6rem, 5.5vw, 3rem)', fontWeight: 900, letterSpacing: '.12em', textShadow: '0 3px 0 rgba(0,0,0,.6), 0 0 18px rgba(0,0,0,.7)' }} />
-        <div ref={sub} style={{ marginTop: 4, fontSize: 'clamp(.85rem, 2.4vw, 1.2rem)', fontWeight: 700, color: '#fff6d8', textShadow: '0 2px 0 rgba(0,0,0,.7)' }} />
+      <div ref={tag} className="phase-tag" style={{ display: 'none' }}>Invulnerable</div>
+      <div ref={box} className="phase-banner" style={{ display: 'none' }}>
+        <div ref={name} className="phase-name" />
+        <div ref={sub} className="phase-sub" />
       </div>
-      <div ref={tag} style={{ position: 'absolute', pointerEvents: 'none', textAlign: 'center', display: 'none', top: '19.5%', left: 0, right: 0, zIndex: 4, fontSize: '.8rem', fontWeight: 800, letterSpacing: '.3em', color: '#bfe4ff', textShadow: '0 2px 0 rgba(0,0,0,.7)' }}>INVULNERABLE</div>
-      <div ref={cnt} style={{ position: 'absolute', pointerEvents: 'none', textAlign: 'center', display: 'none', top: '33%', left: 0, right: 0, zIndex: 4, fontSize: 'clamp(2rem, 7vw, 3.6rem)', fontWeight: 900, textShadow: '0 3px 0 rgba(0,0,0,.7), 0 0 16px rgba(0,0,0,.6)' }} />
+      <div ref={cnt} className="phase-count" style={{ display: 'none' }} />
     </>
   );
 };

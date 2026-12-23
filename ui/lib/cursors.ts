@@ -1,6 +1,6 @@
 // Custom mouse cursors (owner): a stone arrow with a gold gem (default), a white glove pointing hand (anything
 // clickable: buttons, tabs, item slots, town buildings), a sword (hovering an enemy in a run: render/CameraRig sets
-// body[data-cur="attack"]), a blue-gem arrow (dragging items) and a grey arrow (disabled). index.css uses the
+// body[data-cur="attack"]), a blue-gem arrow (dragging items) and a grey arrow (disabled). ui/styles uses the
 // --cur-* variables with the plain keyword as fallback, so the computed cursor still ends in 'pointer' etc.
 
 const OUT = '#2a1a16';

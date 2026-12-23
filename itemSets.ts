@@ -25,8 +25,8 @@ export interface SetDef {
   bonuses: SetBonus[];
 }
 
-export const SET_COLOR = '#1f7a2e';      // parchment tooltips
-export const SET_COLOR_DARK = '#7be08a'; // dark panels
+export const SET_COLOR = '#a6e67d';      // tooltips (dark glass)
+export const SET_COLOR_DARK = '#a6e67d'; // dark panels
 
 export const SETS: SetDef[] = [
   {

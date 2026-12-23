@@ -192,13 +192,13 @@ const mpQty = (s: GS) => s.inventory.reduce((n, i) => (i.type === 'POTION' && i.
 // Genshin-style: the big ATTACK button sits in the corner, skills arc around it, ult + dash + potions beyond.
 // Skill wheel (MMO style): the big ATTACK button in the middle, skills on an arc around it (from the lower inner side over
 // the top), the ultimate at the top, dash on the outer upper side, Auto at the outer edge, potions below.
-const WC = 2.0, WR = 1.9;   // wheel centre (units from the outer-bottom corner) and arc radius
-const arc = (deg: number, size: number, R = WR): At => { const a = (deg * Math.PI) / 180; return { cx: WC + R * Math.cos(a) - size / 2, cy: WC + R * Math.sin(a) - size / 2, size }; };
+const WC = 2.3, WR = 1.9;   // wheel centre (units from the outer-bottom corner) and arc radius
+const arc = (deg: number, size: number, R = WR): At => { const a = (deg * Math.PI) / 180; return { cx: Math.max(size / 2 + 0.1, WC + R * Math.cos(a) - size / 2), cy: WC + R * Math.sin(a) - size / 2, size }; };
 const G = {
-  atk: { cx: WC - 0.8, cy: WC - 0.8, size: 1.6 },
+  atk: { cx: WC - 0.65, cy: WC - 0.8, size: 1.6 },
   s1: arc(-12, 0.95), s2: arc(28, 0.95), s3: arc(64, 0.95),
   s4: arc(14, 0.85, 3.2), s5: arc(50, 0.85, 3.2),   // extended kit (Lv 12 / 18) on an outer ring
-  ult: arc(102, 1.1), dash: arc(140, 0.95), auto: arc(176, 0.62),
+  ult: arc(102, 1.1), dash: arc(140, 0.95), auto: arc(184, 0.62),
   hp: { cx: 4.25, cy: 0.5, size: 0.72 }, mp: { cx: 3.4, cy: 0.45, size: 0.72 },   // (centres high enough that the whole button stays on screen)
 };
 const ATK_ICON: Record<string, string> = { ARCHER: 'PIERCING_SHOT', WIZARD: 'FIREBALL', BARBARIAN: 'AXE_SPIN', KNIGHT: 'HOLY_WAVE', NECROMANCER: 'BONE_SPEAR' };
@@ -218,7 +218,7 @@ export const TouchControls: React.FC = () => {
   const side = useGameStore((s) => s.settings.joystickSide);
   const autoAim = useGameStore((s) => s.settings.autoAim);
   const open = useGameStore((s) => s.isInventoryOpen || s.isShopOpen || s.isCharacterSheetOpen || s.isPauseMenuOpen);
-  const ui = useUiStore((s) => s.settingsOpen || s.codexOpen || s.goalsOpen || !!s.confirm || !!s.sellItem || !!s.buyItem || !!s.summonResults || s.recordsOpen || !s.titleDone);
+  const ui = useUiStore((s) => s.settingsOpen || s.menuOpen || s.codexOpen || s.goalsOpen || !!s.confirm || !!s.sellItem || !!s.buyItem || !!s.summonResults || s.recordsOpen || !s.titleDone);
   const village = status === GameStatus.MENU;
   const active = (status === GameStatus.PLAYING || village) && !open && !ui;
   useEffect(() => { if (!active) { const i = world.input; i.joy.active = false; i.joy.x = i.joy.z = 0; i.aimStick.active = false; for (const k in i.keys) i.keys[k] = false; } }, [active]);

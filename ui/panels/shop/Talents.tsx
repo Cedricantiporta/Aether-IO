@@ -15,7 +15,7 @@ import { CARD_ART } from '../../components/UpgradeIcons';
 import { UpgradeArt } from '../../components/UpgradeIcons';
 import { HERO_ICON } from '../../hud/TopBars';
 import { HERO_COLOR } from '../../lib/game';
-import { CloseX } from '../../components/CloseX';
+import { PanelHead } from '../../components/Frame';
 
 // Radial talent tree (owner reference): class emblem in the centre, four branches (up / right / down / left) fanning out
 // over five rings. Square nodes = root / special / capstone, round nodes = plain stat talents. A node opens once its
@@ -100,12 +100,9 @@ const TalentTree: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const why: Record<string, string> = { max: 'Maxed', prereq: sel?.reqMax ? 'Max the required talents first' : 'Learn the required talents first', level: `Needs class level ${sel?.lvReq}`, points: `Needs ${sel?.cost} free point${(sel?.cost ?? 1) > 1 ? 's' : ''}` };
 
   return createPortal(
-    <div className="ws-backdrop pe" onClick={onClose} data-testid="talent-tree">
-      <motion.div className="ws-win tt-win" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
-        <div className="ws-head"><Sparkles size={20} /> Talents <em>{hero.toLowerCase()} · class level {lv}</em>
-          <span className="tt-head-pts"><b>{free}</b> / {total} points</span>
-          <CloseX onClick={onClose} />
-        </div>
+    <div className="win-shade win-top pe" onClick={onClose} data-testid="talent-tree">
+      <motion.div className="win win-talents rpg-panel" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2 }} onClick={(e) => e.stopPropagation()}>
+        <PanelHead icon={<Sparkles size={24} />} title="Talents" sub={`${hero.toLowerCase()} · class level ${lv}`} onClose={onClose} right={<span className="rpg-pill"><b>{free}</b> / {total} points</span>} />
         <div className="tt-body">
           <div className="tt-view" ref={view} {...pan}>
             <div style={{ width: SIZE * zoom, height: SIZE * zoom, position: 'relative' }}>
@@ -162,8 +159,8 @@ const TalentTree: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <div className="tt-unl">{childrenOf(sel).map((c) => <button key={c.id} onClick={() => setSel(c.id)}>{c.name}</button>)}</div>
               </>)}
               <div className="tt-cost">{sel.cost} point{sel.cost > 1 ? 's' : ''} per rank</div>
-              <button className="ax-btn gold tt-learn" disabled={block !== null} onClick={() => allocate(sel.id)} data-testid="talent-learn">{block === null ? `Learn · ${sel.cost} pt${sel.cost > 1 ? 's' : ''}` : why[block]}</button>
-              <button className="ax-btn tt-respec" disabled={cost <= 0 || gold < cost} onClick={() => respec()}><RotateCcw size={13} /> Respec{cost > 0 ? ` · ${cost.toLocaleString()} g` : ''}</button>
+              <button className="rpg-btn rpg-btn-primary tt-learn" disabled={block !== null} onClick={() => allocate(sel.id)} data-testid="talent-learn">{block === null ? `Learn · ${sel.cost} pt${sel.cost > 1 ? 's' : ''}` : why[block]}</button>
+              <button className="rpg-btn tt-respec" disabled={cost <= 0 || gold < cost} onClick={() => respec()}><RotateCcw size={13} /> Respec{cost > 0 ? ` · ${cost.toLocaleString()} g` : ''}</button>
             </aside>
           )}
         </div>

@@ -4,6 +4,7 @@
 //   Rook  = Ranger model, forest green, bow.
 // HumanFx draws the Bulwark Banner (a targetable BOSS_CRYSTAL gets a banner pole + flag) and Rook's snare traps.
 // One model instance at a time (keyed by kind). No per-frame allocations.
+import { useWeaponKit } from './weaponKit';
 import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -17,7 +18,7 @@ import { useGameStore } from '../store';
 import { CELL, FX } from './fx';
 import { GB, TAU, angleLerp, clamp, commitInst, damp, litMat, setInst } from './util';
 import { useCharacterInstance, useClips, upperBody, type CharKey } from './characters';
-import { HANDSLOT_QUAT, makeBow, makeShield, makeStaff, makeSword } from './weapons';
+import { HANDSLOT_QUAT, SHIELD_QUAT, makeBow, makeShield, makeStaff, makeSword } from './weapons';
 import { useWorldCounter } from './hooks';
 
 const CHAR: Record<HumanKind, CharKey> = { VARN: 'KNIGHT', SABLE: 'WIZARD', ROOK: 'ARCHER' };
@@ -44,6 +45,7 @@ function HumanModel({ kind }: { kind: HumanKind }) {
   // tint (the model's own atlas stays visible: colour multiplies it)
   useEffect(() => { for (const m of ch.mats as MeshStandardMaterial[]) { if (m.color) m.color.copy(TINT[kind]); if ('roughness' in m) m.roughness = 0.55; } }, [ch, kind]);
   // weapons
+  const kit = useWeaponKit();
   useEffect(() => {
     const added: { p: { remove: (o: any) => void }; o: Group }[] = [];
     const acc = ACCENT[kind];
@@ -58,11 +60,11 @@ function HumanModel({ kind }: { kind: HumanKind }) {
     if (kind === 'VARN' && ch.handL) {
       const sh = makeShield(acc, 3), g = new Group();
       g.add(new Mesh(sh.body, litMat({ roughness: 0.45, metalness: 0.5 })));
-      g.rotation.set(0, Math.PI / 2, 0); g.scale.setScalar(1.5); g.position.set(0, 0.1, 0.05);
+      g.quaternion.copy(SHIELD_QUAT); g.scale.setScalar(1.25); g.position.set(0, 0.16, 0.14);
       ch.handL.add(g); added.push({ p: ch.handL, o: g });
     }
     return () => { for (const a of added) a.p.remove(a.o); };
-  }, [ch, kind]);
+  }, [ch, kind, kit]);
   // animation mixer
   useEffect(() => {
     const m = new AnimationMixer(ch.root), s = S.current;
