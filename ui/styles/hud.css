@@ -313,3 +313,15 @@ body:has(.k-title) .sc-tip { visibility: hidden; }
 .is-phone .coop-hud-name { min-width: 4.5rem; }
 .is-phone .coop-hud-sub { display: none; }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* phones: no key letters on the tap prompts (the round stays: it carries the hold ring) */
+.is-touch .interact-pill .rpg-key.hold-key { font-size: 0; }
+.is-touch .interact-pill .rpg-key.hold-key::before { content: ''; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; }
+/* phones with a window open: one short toast that stays inside the window's title row, never over its content */
+.is-phone .hud-root.win-open .toasts { top: .15rem; }
+.is-phone .hud-root.win-open .toasts > :not(:last-child) { display: none; }
+.is-phone .hud-root.win-open .toast-pill { max-width: 46vw; padding: .1rem .8rem; white-space: nowrap; overflow: hidden; }
+/* touch phones: the (usually empty) hit counter goes under the quest card and pills, so they end above the joystick */
+.is-phone .hud-tl > .combo { order: 3; }
+.is-phone .tc-base { top: 74%; }
+/* and in that same header row the toast sits left of centre, between the window title and its tabs */
+.is-phone .hud-root.win-open .toasts { align-items: flex-start; padding-left: 10rem; top: .9rem; }

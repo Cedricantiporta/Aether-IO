@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useIsPresent } from 'framer-motion';
-import { User, Swords, Clock, Skull, Shield, Heart, Plus } from '../components/GoldIcons';
+import { motion } from 'framer-motion';
+import { User, Swords, Clock, Skull, Shield, Heart } from '../components/GoldIcons';
 import type { PlayerStats } from '../../types';
 import { activeChar } from '../../characters';
 import { HERO_META } from '../lib/heroes';
@@ -27,8 +27,6 @@ export const CharacterSheet: React.FC = () => {
   const solo = useGameStore((s) => !s.isShopOpen && !s.isInventoryOpen);   // alone: a centred window; beside others: a side panel
   const [tab, setTab] = useState<'ATTR' | 'STATS'>('ATTR');
   const ad = useAttrDraft();
-  const [alloc, setAlloc] = useState(false);
-  const present = useIsPresent();   // hide the allocation window while the sheet slides out
   const free = useGameStore((s) => attrPointsTotal(s.classProg[s.hero]?.lv ?? 1) - attrSpent(s.attrs[s.hero]));
   const kills = useRef<HTMLSpanElement>(null);
   const time = useRef<HTMLSpanElement>(null);
@@ -58,7 +56,7 @@ export const CharacterSheet: React.FC = () => {
     ['Damage reduction', stats.dmgReduce, pct], ['Poison resist', stats.resPoison, pct], ['Burn resist', stats.resBurn, pct], ['Frost resist', stats.resFrost, pct], ['CC resist', stats.resCC, pct], ['Echo shot', stats.echoEvery, (v: number) => `every ${v}`], ['Extra dashes', stats.dashCharges, (v: number) => `+${v}`],
   ] as [string, number, (v: number) => string][]).filter(([, v]) => v > 0).map(([l, v, f]) => [l, f(v)]);
   const sets = activeSets(equipment);
-  const tabs = <Tabs value={tab} onChange={(t) => { setTab(t); if (t === 'STATS') setAlloc(false); }}
+  const tabs = <Tabs<'ATTR' | 'STATS'> value={tab} onChange={setTab}
     items={[{ id: 'ATTR' as const, label: 'Attributes', dot: free > 0, testid: 'char-tab-ATTR' }, { id: 'STATS' as const, label: 'Stats', testid: 'char-tab-STATS' }]} />;
   const statsPane = (
         <div className="char-stats rpg-scroll" style={tab === 'ATTR' ? { display: 'none' } : undefined}>
@@ -102,7 +100,7 @@ export const CharacterSheet: React.FC = () => {
       <Panel className="win win-char">
         {head}
         <div className={`char-body ${tab === 'ATTR' ? 'two' : ''}`}>
-          {tab === 'ATTR' && <><AttrTree d={ad} allocOpen onAlloc={() => {}} /><AttrAlloc d={ad} /></>}
+          {tab === 'ATTR' && <><AttrHero d={ad} /><AttrAlloc d={ad} /></>}
           {statsPane}
         </div>
       </Panel>
@@ -114,30 +112,16 @@ export const CharacterSheet: React.FC = () => {
       <Panel className="win">
         {head}
         {tabs}
-        {tab === 'ATTR' && <AttrTree d={ad} allocOpen={alloc} onAlloc={() => setAlloc((v) => !v)} />}
+        {tab === 'ATTR' && <div className="ax rpg-scroll"><AttrHero d={ad} /><AttrAlloc d={ad} /></div>}
         {statsPane}
       </Panel>
-      {tab === 'ATTR' && alloc && present && (
-        <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} className="ax-pop pe">
-          <Panel className="win">
-            <PanelHead icon={<Plus size={20} />} title="Allocate" onClose={() => setAlloc(false)} />
-            <AttrAlloc d={ad} />
-          </Panel>
-        </motion.div>
-      )}
     </motion.div>
   );
 };
 
 // ---------------------------------------------------------------- attributes --
-// Reference: MMO "character info + stat allocation" pair. Left: class crest, name, level, three headline stats and a golden
-// tree whose stems light up with invested points (unspent points sit in the root). Right: one row per attribute with
-// - [staged] + steppers (hold to repeat), and a preview of the stats that change (green +x ▲). Staged points apply on Apply.
-const NODE: Record<AttrKey, [number, number]> = { STR: [13, 64], INT: [31, 42], DEX: [50, 20], VIT: [69, 42], LUK: [87, 64] };
-const TREE_ORDER: AttrKey[] = ['STR', 'INT', 'DEX', 'VIT', 'LUK'];
-const ROOT: [number, number] = [50, 90];
-const stem = (k: AttrKey) => { const [x, y] = NODE[k]; return x === 50 ? `M50,${ROOT[1]} L50,${y + 7}` : `M50,${ROOT[1] - 2} C50,${ROOT[1] - 14} ${x},${ROOT[1] - 4} ${x},${y + 7}`; };
-const TWIGS = ['M50,60 C44,52 40,48 36,30', 'M50,60 C56,52 60,48 64,30', 'M50,48 C46,38 42,32 40,14', 'M50,48 C54,38 58,32 60,14', 'M31,50 C24,40 22,34 20,26', 'M69,50 C76,40 78,34 80,26'];
+// The hero (big picture + three headline stats) and one list per attribute with - [staged] + steppers (hold to repeat),
+// a preview of the stats that change, and Reset / Undo / Auto / Apply. Staged points apply on Apply.
 const STAT_ROW: Partial<Record<keyof PlayerStats, [string, (v: number) => string]>> = {
   damage: ['Damage', (v) => Math.floor(v).toLocaleString()], knockback: ['Knockback', (v) => v.toFixed(2)],
   fireRate: ['Attack speed', (v) => v.toFixed(2)], attackRange: ['Attack range', (v) => `+${v.toFixed(2)}`], critRate: ['Crit rate', (v) => `${(v * 100).toFixed(1)}%`], dodge: ['Dodge', (v) => `${(v * 100).toFixed(1)}%`],
@@ -174,64 +158,36 @@ const useAttrDraft = () => {
 };
 type AttrDraft = ReturnType<typeof useAttrDraft>;
 
-const AttrTree: React.FC<{ d: AttrDraft; onAlloc: () => void; allocOpen: boolean }> = ({ d, onAlloc, allocOpen }) => {
-  const { hero, lv, saved, gold, draft, sel, setSel, left, prev, resetAttrs } = d;
-  const cost = ATTR_RESET_GOLD * GOLD_SCALE;
-  const name = activeChar()?.name ?? HERO_META[hero].title;
+const AttrHero: React.FC<{ d: AttrDraft }> = ({ d }) => {
+  const { hero, lv, prev } = d;
   return (
-    <div className="ax flex-1 min-h-0 rpg-scroll" data-testid="attr-tree">
-      <section className="ax-left">
-        <img className="ax-hero" src={heroArt(hero)} alt="" draggable={false} />
-        <div className="ax-name">{name}</div>
-        <div className="ax-lv">Lv. {lv}</div>
-        <div className="ax-sum">
-          <div><Swords size={14} /><span>Attack</span><b>{Math.floor(prev.damage).toLocaleString()}</b></div>
-          <div><Shield size={14} /><span>Defense</span><b>{prev.defense.toFixed(0)}</b></div>
-          <div><Heart size={14} /><span>Health</span><b>{Math.round(prev.maxHealth).toLocaleString()}</b></div>
-        </div>
-        <div className="ax-tree">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="ax-svg" aria-hidden>
-            <path d="M4,96 Q50,72 96,96" className="arc" />
-            {TWIGS.map((p) => <path key={p} d={p} className="twig" />)}
-            {TREE_ORDER.map((k) => <path key={k} d={stem(k)} className={`stem ${draft[k] > 0 ? 'lit' : ''} ${draft[k] !== saved[k] ? 'new' : ''}`} />)}
-          </svg>
-          {TREE_ORDER.map((k) => (
-            <button key={k} className={`ax-node pe ${allocOpen && sel === k ? 'sel' : ''} ${draft[k] > 0 ? 'on' : ''} ${draft[k] !== saved[k] ? 'new' : ''}`}
-              style={{ left: `${NODE[k][0]}%`, top: `${NODE[k][1]}%` }} onClick={() => { setSel(k); onAlloc(); }} data-testid={`attr-${k}`} title={`${ATTR_INFO[k].name}: ${ATTR_INFO[k].per}`}>
-              <em>{k}</em><b>{draft[k]}</b>
-            </button>
-          ))}
-          <div className={`ax-root ${left > 0 ? 'has' : ''}`} style={{ left: `${ROOT[0]}%`, top: `${ROOT[1]}%` }}><b>{left}</b></div>
-        </div>
-        <button className={`ax-held pe ${left > 0 ? 'has' : ''} ${allocOpen ? 'on' : ''}`} onClick={onAlloc} data-testid="attr-open">
-          <span>Points</span><b>{left}</b><i>+</i>
-        </button>
-        <div className="ax-foot">
-          <button className="ax-btn pe" disabled={attrSpent(saved) === 0} title={`Refund every point for ${cost.toLocaleString()} gold`}
-            onClick={() => useUiStore.getState().askConfirm({ title: 'Reset attributes?', body: `Refund all ${attrSpent(saved)} points for ${cost.toLocaleString()} gold.`, confirmLabel: 'Reset', tone: 'danger', onConfirm: () => { resetAttrs(); } })}
-            style={gold < cost ? { opacity: 0.6 } : undefined}>Reset</button>
-          <button className="ax-btn pe" disabled={attrPointsTotal(lv) - attrSpent(saved) <= 0} data-testid="attr-auto-spend" title="Spend every free point for your class"
-            onClick={() => useGameStore.getState().setAttrs(autoAllocate(hero, saved, attrPointsTotal(lv) - attrSpent(saved)))}>Auto</button>
-        </div>
-      </section>
+    <div className="ax-left" data-testid="attr-hero">
+      <img className="ax-hero" src={heroArt(hero)} alt="" draggable={false} />
+      <div className="ax-name">{activeChar()?.name ?? HERO_META[hero].title} <span className="ax-lv">Lv. {lv}</span></div>
+      <div className="ax-sum">
+        <div><Swords size={14} /><span>Attack</span><b>{Math.floor(prev.damage).toLocaleString()}</b></div>
+        <div><Shield size={14} /><span>Defense</span><b>{prev.defense.toFixed(0)}</b></div>
+        <div><Heart size={14} /><span>Health</span><b>{Math.round(prev.maxHealth).toLocaleString()}</b></div>
+      </div>
     </div>
   );
 };
 
-/** The allocation window (opens to the left of the character panel): - [staged] + per attribute (hold to repeat), stat preview, Apply. */
+/** The allocation list: - [staged] + per attribute (hold to repeat), stat preview, Reset / Undo / Auto / Apply. */
 const AttrAlloc: React.FC<{ d: AttrDraft }> = ({ d }) => {
-  const { saved, draft, setDraft, sel, setSel, left, dirty, add, prev, stats, apply } = d;
+  const { saved, draft, setDraft, sel, setSel, left, dirty, add, prev, stats, apply, gold, resetAttrs } = d;
+  const cost = ATTR_RESET_GOLD * GOLD_SCALE;
   const hold = useHold();
   const changed = ATTR_KEYS.filter((k) => draft[k] !== saved[k]);
   const keys = [...new Set((changed.length ? changed : [sel]).flatMap((k) => ATTR_STATS[k]))];
   return (
-    <div className="ax-right flex-1 min-h-0 rpg-scroll" data-testid="attr-alloc">
+    <div className="ax-right rpg-scroll" data-testid="attr-alloc">
       <div className="ax-banner">Available points <b className={left > 0 ? 'has' : ''} data-testid="attr-left">{left}</b></div>
       <div className="ax-rows">
         {ATTR_KEYS.map((k) => {
           const st = draft[k] - saved[k];
           return (
-            <div key={k} className={`ax-row ${sel === k ? 'sel' : ''}`} onClick={() => setSel(k)} data-testid={`attr-row-${k}`}>
+            <div key={k} title={`${ATTR_INFO[k].name}: ${ATTR_INFO[k].per}`} className={`ax-row ${sel === k ? 'sel' : ''}`} onClick={() => setSel(k)} data-testid={`attr-row-${k}`}>
               <span className="ax-k" style={{ color: ATTR_INFO[k].color }}>{k}</span>
               <span className="ax-v">{saved[k]}</span>
               <button className="ax-step pe" disabled={st <= 0} {...hold(() => add(k, -1))} aria-label={`Remove a point from ${k}`}>−</button>
@@ -250,6 +206,8 @@ const AttrAlloc: React.FC<{ d: AttrDraft }> = ({ d }) => {
           return <div key={k}><span>{row[0]}</span><b>{row[1](prev[k] as number)}</b>{Math.abs(dv) > 1e-6 && !/^0(\.0+)?%?$/.test(fmtDelta(k, dv)) ? <i className={dv > 0 ? 'up' : 'dn'}>({dv > 0 ? '' : '-'}{fmtDelta(k, dv)} {dv > 0 ? '▲' : '▼'})</i> : <i />}</div>; })}
       </div>
       <div className="ax-apply">
+        <button className="ax-btn pe" disabled={attrSpent(saved) === 0} title={`Refund every point for ${cost.toLocaleString()} gold`} data-testid="attr-reset" style={gold < cost ? { opacity: 0.6 } : undefined}
+          onClick={() => useUiStore.getState().askConfirm({ title: 'Reset attributes?', body: `Refund all ${attrSpent(saved)} points for ${cost.toLocaleString()} gold.`, confirmLabel: 'Reset', tone: 'danger', onConfirm: () => { resetAttrs(); } })}>Reset</button>
         <button className="ax-btn pe" disabled={!dirty} onClick={() => setDraft(saved)}>Undo</button>
         <button className="ax-btn pe" disabled={left <= 0} onClick={() => setDraft(autoAllocate(d.hero, draft, left))} data-testid="attr-auto" title="Spread the free points for your class (review, then Apply)">Auto</button>
         <button className="ax-btn gold pe" disabled={!dirty} onClick={apply} data-testid="attr-apply">Apply</button>
