@@ -40,3 +40,23 @@ kbd { font-family: var(--font-title); font-weight: 600; background: var(--fill-2
 @keyframes slot-red { to { opacity: 0; } }
 @keyframes hit-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
 @keyframes hit-flash-big { 0% { opacity: 1; } 35% { opacity: .85; } 100% { opacity: 0; } }
+
+/* painted icons, rarity stars, world gate labels and other small shared bits */
+.painted { display: block; width: 100%; height: 100%; }
+.painted-art { object-fit: cover; border-radius: inherit; pointer-events: none; user-select: none; }
+.stars { --n: 1; display: inline-block; flex: none; width: calc(var(--n) * 12px); height: 12px; vertical-align: -1px; background: var(--rc, currentColor); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.8l1.4-6.8L2.2 9.3l6.9-.8z'/%3E%3C/svg%3E") repeat-x left center / 12px 12px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.8l1.4-6.8L2.2 9.3l6.9-.8z'/%3E%3C/svg%3E") repeat-x left center / 12px 12px; }
+.stars.sm { width: calc(var(--n) * 9px); height: 9px; -webkit-mask-size: 9px 9px; mask-size: 9px 9px; }
+.cute-ic { display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)) drop-shadow(0 2px 5px rgba(0, 0, 0, .25)); }
+.wi-spark { animation: wi-twinkle 2.2s ease-in-out infinite; }
+.wi-spark { animation: none; }
+.portal-tag .pt small { display: block; font-size: 12px; font-weight: 700; color: var(--soft); }
+.relative > .red-dot { top: .1rem; right: .1rem; }
+.slot-grid.priced { row-gap: .5rem; }
+.slot-grid.priced .slot-price { left: auto; right: .2rem; bottom: .1rem; transform: none; padding: 0; background: none; border-radius: 0; font-size: var(--fs-s); line-height: 1.2; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000; }
+.slot-grid.priced .rpg-slot.is-free .slot-price { color: #7dff9a; }
+body.is-dragging .rpg-slot[draggable="true"] { cursor: var(--cur-grabbing, grabbing); }
+body.is-dragging .drop-zone.drop-hot, body.is-dragging .drop-cell.drop-hot > .rpg-slot { box-shadow: 0 0 0 4px rgba(255, 255, 255, .7); }
+.is-touch .kbd-hint { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .wi-spark { animation: none; } }
+@keyframes wi-twinkle { 0%, 100% { opacity: .15; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes dotPulse { 50% { transform: scale(1.2); } }

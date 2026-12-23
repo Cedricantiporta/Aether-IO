@@ -1,5 +1,5 @@
 // Title wordmark (owner reference: a sword crest in a diamond frame with light wisps above a mixed-case gold serif
-// title, a ruled subtitle under it). Pure SVG + CSS (ui/styles/legacy.css .tlogo-*).
+// title, a ruled subtitle under it). Pure SVG + CSS (ui/styles/flow.css .tlogo-*).
 import React, { useState } from 'react';
 
 /** (owner) the painted title logo: public/art/ui/logo.webp; until that file exists the drawn wordmark below is shown. */

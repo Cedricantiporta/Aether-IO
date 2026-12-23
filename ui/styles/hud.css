@@ -312,3 +312,4 @@ body:has(.k-title) .sc-tip { visibility: hidden; }
 /* phones: the partner pill keeps the name, drops the level / ping */
 .is-phone .coop-hud-name { min-width: 4.5rem; }
 .is-phone .coop-hud-sub { display: none; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }

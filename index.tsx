@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 import './ui/styles/tokens.css';
 import './ui/styles/base.css';
-import './ui/styles/legacy.css';
 import './ui/styles/shell.css';
 import './ui/styles/hud.css';
 import './ui/styles/windows.css';

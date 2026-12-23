@@ -43,7 +43,7 @@
   --sar: env(safe-area-inset-right, 0px);
   --u: clamp(44px, min(14vh, 12.5vw), 60px);   /* touch skill-cluster unit */
 
-  /* names used by components and the windows not rebuilt yet (legacy.css) */
+  /* short names still used by components */
   --text: #fff; --text-dim: #d3ded6; --gold: #ffc63d; --gold-light: #ffe69a; --gold-dark: #b9822a; --bronze: #c99645;
   --outline: rgba(0, 0, 0, .4); --hp: var(--red); --mp: var(--blue); --xp: var(--sun);
   --z-white: #fff; --z-text: #fff; --z-dim: #d3ded6; --z-cream: #fff6e0; --z-soft: var(--fill); --z-tile: rgba(255, 255, 255, .09);

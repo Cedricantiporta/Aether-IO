@@ -24,14 +24,6 @@ import { RARITIES, RARITY_COLOR, RARITY_TEXT, STAT_LABEL, fmtItemStat, upgradeCh
 import { ItemFuse } from './ItemFuse';
 import { ReforgeTab } from './Reforge';
 
-const Empty: React.FC<{ text: string }> = ({ text }) => (
-  <div className="bs-card flex flex-col items-center gap-3 py-8 px-4 text-center opacity-80">
-    <div className="forge-orb sm"><AnvilGlyph size={34} glow /></div>
-    <div className="rpg-label">{text}</div>
-  </div>
-);
-
-
 const FreeNote: React.FC = () => <div className="note w-full" data-testid="forge-free">The smith owes Mira a favour: this upgrade is <b className="text-[var(--good)]">FREE</b> (no gold, no cores, sure success).</div>;
 const ForgeEmpty: React.FC<{ free?: boolean }> = ({ free }) => (
   <div className="forge-empty">
