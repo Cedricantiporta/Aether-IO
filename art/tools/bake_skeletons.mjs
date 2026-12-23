@@ -15,8 +15,8 @@ await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 
 const [srcDir, outPath] = process.argv.slice(2);
 const POS_K = 4;          // stored positions are x / POS_K (normalized int16)
-const KEEP = 0.5;          // share of triangles the simplifier aims for (dozens of skeletons can be on screen)
-const MAX_ERR = 0.012;     // ...but never moving the surface more than this share of the part's size
+const KEEP = 0.22;          // share of triangles the simplifier aims for (dozens of skeletons can be on screen)
+const MAX_ERR = 0.03;     // ...but never moving the surface more than this share of the part's size
 const HEIGHT = 1.92;      // game height of the warrior's bare skull top (the old primitive rig: ~1.9)
 const ARM_DOWN = 57;      // degrees the arms are swung down from the T-pose (90 = straight down; the splay keeps them outside the chest)
 

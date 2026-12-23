@@ -915,13 +915,13 @@ The tower stands at the end of a ~190 m path in a gloomy, cute-spooky patch of f
 - AIM LOCK + TURN RATE (enemies.ts facing step): boss / mini / elite in WINDUP / ATTACK replace a plain 'face the hero' request with the yaw they had when the windup began (skills that request their own yaw, e.g. dashes along `e.dir`, the Colossus flamethrower sweep `S.rayA`, keep it). `turnCap(e)` caps yaw speed (rad/s): big bosses (radius >= 4: Gorath, Elderroot, Mire Hydra, Glacius, Ignar, Void Herald) 1.0 (was an uncapped rate-12 smoothing), Colossus-size 2.5-4 -> 1.4, Lich 2.0, human / dark champions 3.0, minis 2.5, elites 5, boss adds and normal monsters unchanged. Known: `bossSpecials` (Ignar illusions / teleports) still assigns `e.facing` directly.
 
 ### Skeletons are real models (KayKit Skeletons, CC0)
-- Hostile warrior / mage / archer, the necro's three summons, `BOSS_DKNIGHT` and the Dark Legion knight: `public/models/skeletons.glb` (~310 KB),
+- Hostile warrior / mage / archer, the necro's three summons, `BOSS_DKNIGHT` and the Dark Legion knight: `public/models/skeletons.glb` (~250 KB),
   baked by `art/tools/bake_skeletons.mjs` into the SAME rigid rig parts as before (torso / head / arms / legs + eyes; weapons welded to the arms,
   arms lowered from the T-pose), so instancing and the old poses still drive them (no skinned animation). Loader `render/skeletonKit.ts`
   (non-suspending: the primitive `skeletonRig.ts` / `darkLegionRig.ts` looks show until it is in). RigDef `cast` / `aim` = how far the staff /
   crossbow arm swings. Held-item placement and arm splay are constants in the bake script (re-run it after changing them).
 - Look: hostile = natural bone + ember-orange eyes; summons = violet tint + violet soul-fire eyes; dark knight = axe + tower shield.
-  The bone golem and dark dragon are still code-built. ~4-5k triangles per skeleton, 7 draw calls per kind.
+  The bone golem and dark dragon are still code-built. ~2.5-3.5k triangles per skeleton (`KEEP` / `MAX_ERR` in the bake script, set for phones), 7 draw calls per kind.
 
 ### QA (headless)
 - Tailwind CDN is blocked in the container: route it to the npm package `tailwindcss-cdn@3.4.10` (`3.4.3/tailwindcss.js`).
