@@ -302,8 +302,8 @@ const BONEC = ['#cfc3a8', '#ded3ba', '#e8e0cc', '#efe6d2', '#fff0cf', '#f6d6cc']
 const pal = (L: number, paint: string = TRIM[L], metal: string = IRON[L]): string[] => [metal, paint, WOODC[L], GOLDM[L], STONEC[L], L >= 4 ? '#fff0b0' : '#eef1f4', BONEC[L]];
 type Remap = (role: number, x: number, y: number, z: number) => number;
 type V3 = [number, number, number];
-function put(b: GB, name: string, colors: string[], s: number | V3, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], remap?: Remap) {
-  const g = kitGeo(name, colors, remap);
+function put(b: GB, name: string, colors: string[], s: number | V3, pos: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], remap?: Remap, fat = 0) {
+  const g = kitGeo(name, colors, remap, fat);
   b.addColored(g, pos, rot, s);
   g.dispose();
 }
@@ -318,6 +318,11 @@ const SWORD: [string, number, number, number, number, number, number][] = [
   ['Sword_Golden', 0.47, 0, 0.32, 0.5, 2.51, 0.08],
   ['Claymore', 0.46, -0.3, 0.45, 0.68, 2.58, 0.08],
 ];
+/** a flat blade spike that grows out of the metal: `base` is its (buried) root, `a` leans it from +Y toward +`axis` */
+function spike(b: GB, base: V3, a: number, len: number, r: number, col: string, axis: 'x' | 'z' = 'x') {
+  const s = Math.sin(a) * len / 2, c: V3 = [base[0] + (axis === 'x' ? s : 0), base[1] + Math.cos(a) * len / 2, base[2] + (axis === 'z' ? s : 0)];
+  b.cone(r, len, 4, c, col, axis === 'x' ? [0, 0, -a] : [a, 0, 0], axis === 'x' ? [1, 1, 0.45] : [0.45, 1, 1]);
+}
 /** crossguard + pommel of the KayKit swords are metal in the pack: treat them as gold fittings so the rarity can colour them */
 const hilt = (top: number): Remap => (role, _x, y) => (role === ROLE.METAL && y < top ? ROLE.GOLD : role);
 function kitSword(accent: string, tier: number, o?: WOpts): WeaponGeo {
@@ -337,7 +342,12 @@ function kitSword(accent: string, tier: number, o?: WOpts): WeaponGeo {
   if (L >= 3) gl.box(0.035, len * 0.85, z * 1.1, [0, y0 + len * 0.45, 0], accent);
   if (L >= 4) for (const f of [1, -1]) gl.octa(0.09, [0, y0 + 0.06, f * (z * 0.8)], '#ffffff', [1, 1.5, 0.6]);
   if (L === 4) { wing(b, 1, 0.26, gy, 3, 0.5, GOLDM[4], '#fff0b0', 0.22); wing(b, -1, 0.26, gy, 3, 0.5, GOLDM[4], '#fff0b0', 0.22); }
-  if (L >= 5) for (const sx of [-1, 1]) put(b, 'dagger', pal(5), 1.15, [sx * 0.34, gy + 0.14, 0], [0, 0, -sx * 0.34]);
+  if (L >= 5) for (const sx of [-1, 1]) {   // Mythic: a crown of blades growing out of the crossguard
+    spike(b, [sx * 0.1, gy - 0.05, 0], sx * 0.52, 1.05, 0.13, '#e8354c');
+    spike(b, [sx * 0.08, gy - 0.05, 0], sx * 0.52, 0.55, 0.16, GOLDM[5]);
+    spike(b, [sx * 0.12, gy, 0], sx * 1.3, 0.62, 0.11, GOLDM[5]);
+    spike(b, [sx * 0.06, y0 + 0.2, 0], sx * 0.62, 0.46, 0.08, '#ff6a7e');
+  }
   if (L === 1 && g >= 1) gl.box(0.03, len * 0.6, z * 1.1, [0, y0 + len * 0.45, 0], accent);
   if (g >= 1 && L >= 1) gl.box(0.06, 0.14 * (1 + g), z * 1.3, [0, y0 + 0.07 * (1 + g), 0], accent);
   if (g >= 2 && L >= 1) for (const sx of [-1, 1]) gl.sph(0.05, [sx * 0.24, gy, 0], accent, 1, 6);
@@ -353,8 +363,8 @@ const AXE: [string, V3, V3, V3, number, number, number, number, boolean][] = [
   ['Axe_Small', [0.66, 0.72, 0.66], EDGE_Q, [0, 0, 0], 0.78, 0.66, 0.08, 1.25, false],
   ['Axe', [0.66, 0.54, 0.66], EDGE_Q, [0, 0, 0], 1.23, 0.66, 0.08, 1.91, false],
   ['axe_2handed', [1.45, 1.45, 1.45], EDGE, [0, 0, 0], 1.26, 0.87, 0.19, 1.87, true],
-  ['Axe_Double', [0.64, 0.54, 0.64], EDGE_Q, [0, 0.45, -0.39], 1.48, 0.62, 0.08, 2.17, true],
-  ['Axe_Double', [0.72, 0.56, 0.72], EDGE_Q, [0, 0.45, -0.44], 1.52, 0.7, 0.09, 2.23, true],
+  ['Axe_Double', [0.64, 0.54, 0.64], EDGE_Q, [0, 0.72, -0.39], 1.75, 0.62, 0.08, 2.44, true],
+  ['Axe_Double', [0.72, 0.56, 0.72], EDGE_Q, [0, 0.72, -0.44], 1.79, 0.7, 0.09, 2.5, true],
 ];
 function kitAxe(accent: string, tier: number, o?: WOpts): WeaponGeo {
   const { L, g } = lk(tier, o);
@@ -368,9 +378,10 @@ function kitAxe(accent: string, tier: number, o?: WOpts): WeaponGeo {
   if (L >= 3) gl.octa(0.09, [0, top + 0.12, 0], accent, [1, 1.5, 1]);
   if (L === 4) for (const sz of [-1, 1]) for (let k = 0; k < 2; k++) b.cone(0.08, 0.44 - k * 0.1, 4, [0, top - 0.02 - k * 0.14, sz * (0.22 + k * 0.2)], k ? '#fff0b0' : GOLDM[4], [sz * (0.55 + k * 0.45), 0, 0], [0.6, 1, 1]);
   if (L >= 5) {
-    put(b, 'dagger', pal(5, '#e8384f'), 0.95, [0, top - 0.1, 0], [0, Math.PI / 2, 0]);
-    for (const sz of [-1, 1]) put(b, 'dagger', pal(5, '#e8384f'), 0.7, [0, top - 0.3, sz * 0.34], [sz * 0.85, 0, 0]);
-    for (const f of [1, -1]) gl.sph(0.06, [f * 0.08, -0.25, 0], accent, 1, 6);
+    spike(b, [0, hy + 0.2, 0], 0, 1.2, 0.15, '#e8354c', 'z');   // Mythic: a crown of blades out of the head
+    spike(b, [0, hy + 0.2, 0], 0, 0.7, 0.19, GOLDM[5], 'z');
+    for (const sz of [-1, 1]) spike(b, [0, hy + 0.1, 0], sz * 0.62, 1.0, 0.12, GOLDM[5], 'z');
+    for (const f of [1, -1]) gl.sph(0.06, [f * 0.08, 0.05, 0], accent, 1, 6);
   }
   if (g >= 1 && L >= 2) for (const sz of two ? [-1, 1] : [1]) gl.sph(0.05, [x, hy + 0.24, sz * 0.28], accent, 1, 6);
   if (g >= 2 && L >= 2) for (const sz of two ? [-1, 1] : [1]) gl.sph(0.045, [x, hy - 0.24, sz * 0.28], accent, 1, 6);
@@ -396,7 +407,7 @@ function kitBow(accent: string, tier: number, o?: WOpts): WeaponGeo {
   if (L === 4) colors[ROLE.WOOD] = '#8a5a2e';
   if (L >= 5) { colors[ROLE.PAINT] = '#e8354c'; colors[ROLE.WOOD] = '#3a2028'; }
   colors[ROLE.LIGHT] = L >= 4 ? '#fff6c4' : '#efe7cf';
-  put(b, name, colors, s, [0, 0, 0], BOWROT);
+  put(b, name, colors, s, [0, 0, 0], BOWROT, undefined, 0.085);   // thicker limbs: thin ones vanish at the game camera
   const half = 2.55 * s, tz = -str * s;
   b.box(0.018, half * 2, 0.018, [0, 0, tz], colors[ROLE.LIGHT]);   // (the pack's string is a hair: thicken it)
   if (L >= 4) gl.box(0.022, half * 2, 0.022, [0, 0, tz], accent);
@@ -404,7 +415,10 @@ function kitBow(accent: string, tier: number, o?: WOpts): WeaponGeo {
   if (L >= 2) for (const f of [1, -1]) gl.sph(0.055 + 0.006 * L, [f * 0.07, 0, 0], accent, [0.6, 1.3, 1], 8);
   if (L >= 3) for (const sy of [-1, 1]) gl.octa(0.07, [0, sy * 0.62, -0.02], accent, [0.8, 1.4, 0.8]);
   if (L === 4) for (const sy of [-1, 1]) for (let k = 0; k < 3; k++) b.cone(0.055, 0.42 - k * 0.07, 5, [0, sy * (0.3 + k * 0.1), -0.2 - k * 0.09], k % 2 ? '#fff6c4' : GOLDM[4], [sy > 0 ? -(0.8 + k * 0.25) : Math.PI + 0.8 + k * 0.25, 0, 0], [1, 1, 0.45]);
-  if (L >= 5) put(b, 'Bow_Evil', pal(5, '#ff8a98'), s * 0.66, [0, 0, -0.3], BOWROT);
+  if (L >= 5) {
+    put(b, 'Bow_Evil', pal(5, '#ff8a98'), s * 0.66, [0, 0, -0.3], BOWROT, undefined, 0.085);
+    for (const sy of [-1, 1]) b.box(0.07, 0.07, 0.34, [0, sy * 0.14, -0.15], GOLDM[5]);   // struts holding the second limbs
+  }
   if (g >= 2 && L >= 1) for (const sy of [-1, 1]) gl.sph(0.04, [0, sy * 0.36, 0.05], accent, 1, 6);
   return done(b, gl, [0, half, tz]);
 }
@@ -434,11 +448,13 @@ function kitStaff(accent: string, tier: number, o?: WOpts): WeaponGeo {
     gl.octa(0.16 + 0.015 * L + 0.015 * g, [0, top + 0.14, 0], accent, [1, 1.45, 1]);
     if (L >= 3) for (const sx of [-1, 1]) gl.octa(0.07, [sx * 0.48, hy, 0], accent, [1, 1.5, 1]);
   }
-  if (L === 3) for (const sx of [-1, 1]) b.cone(0.07, 0.34, 5, [sx * 0.36, hy + 0.3, 0], TRIM[3], [0, 0, -sx * 0.55]);
-  if (L === 4) { wing(b, 1, 0.16, hy - 0.2, 4, 0.55, GOLDM[4], '#fff0b0', 0.2); wing(b, -1, 0.16, hy - 0.2, 4, 0.55, GOLDM[4], '#fff0b0', 0.2); gl.octa(0.07, [0, top + 0.5 + 0.03 * g, 0], '#ffffff', [1, 1.5, 1]); }
+  // ornaments root in the metal: the skull staff only has a thin shaft behind the skull, so everything starts on it
+  if (L === 3) for (const sx of [-1, 1]) { if (necro) spike(b, [0, hy - 0.3, 0], sx * 0.95, 0.66, 0.09, TRIM[3]); else b.cone(0.07, 0.34, 5, [sx * 0.36, hy + 0.3, 0], TRIM[3], [0, 0, -sx * 0.55]); }
+  const root = necro ? 0.0 : 0.16;
+  if (L === 4) { wing(b, 1, root, hy - 0.2, 4, necro ? 0.85 : 0.55, GOLDM[4], '#fff0b0', 0.2); wing(b, -1, root, hy - 0.2, 4, necro ? 0.85 : 0.55, GOLDM[4], '#fff0b0', 0.2); gl.octa(0.07, [0, top + 0.5 + 0.03 * g, 0], '#ffffff', [1, 1.5, 1]); }
   if (L >= 5) {
-    wing(b, 1, 0.18, hy - 0.22, 4, 0.66, '#ff6a7e', GOLDM[5], 0.26); wing(b, -1, 0.18, hy - 0.22, 4, 0.66, '#ff6a7e', GOLDM[5], 0.26);
-    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.55; b.cone(0.07, 0.34, 4, [Math.sin(a) * 0.55, hy + Math.cos(a) * 0.55, -0.04], GOLDM[5], [0, 0, -a]); }
+    wing(b, 1, root, hy - 0.22, 4, 0.66, '#ff6a7e', GOLDM[5], 0.26); wing(b, -1, root, hy - 0.22, 4, 0.66, '#ff6a7e', GOLDM[5], 0.26);
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.55; if (necro) spike(b, [0, hy - 0.2, -0.04], a, 0.95, 0.09, GOLDM[5]); else b.cone(0.07, 0.34, 4, [Math.sin(a) * 0.55, hy + Math.cos(a) * 0.55, -0.04], GOLDM[5], [0, 0, -a]); }
     gl.octa(0.08, [0, top + 0.55, 0], accent, [1, 1.6, 1]);
   }
   if (g >= 2 && L >= 1) for (let i = 0; i < 3; i++) gl.sph(0.035, [0, hy - 0.62 - i * 0.24, 0.1], accent, 1, 5);

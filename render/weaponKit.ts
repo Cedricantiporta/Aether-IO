@@ -12,7 +12,7 @@ export const ROLE = { METAL: 0, PAINT: 1, WOOD: 2, GOLD: 3, STONE: 4, LIGHT: 5, 
 /** brightness of the pack's colour that maps to 100% of the replacement colour, per role */
 const REF = [0.6, 0.66, 0.48, 0.75, 0.5, 0.82, 0.83];
 
-interface Piece { pos: Float32Array; rgb: Float32Array; role: Uint8Array }
+interface Piece { pos: Float32Array; rgb: Float32Array; role: Uint8Array; nor?: Float32Array }
 const pieces = new Map<string, Piece>();
 let ready = false;
 const subs = new Set<() => void>();
@@ -45,9 +45,27 @@ if (typeof window !== 'undefined') {
 }
 
 const _c = new Color();
+/** outward direction per corner, shared by corners at the same point (so a piece can be thickened without cracking) */
+function smoothNormals(p: Piece): Float32Array {
+  const P = p.pos, sum = new Map<string, number[]>(), keys: string[] = [];
+  for (let i = 0; i < P.length; i += 9) {
+    const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
+    for (let c = i; c < i + 9; c += 3) {
+      const k = `${P[c]},${P[c + 1]},${P[c + 2]}`;
+      keys[c / 3] = k;
+      const s = sum.get(k) ?? [0, 0, 0];
+      s[0] += nx / l; s[1] += ny / l; s[2] += nz / l; sum.set(k, s);
+    }
+  }
+  const out = new Float32Array(P.length);
+  keys.forEach((k, i) => { const s = sum.get(k)!, l = Math.hypot(s[0], s[1], s[2]) || 1; out.set([s[0] / l, s[1] / l, s[2] / l], i * 3); });
+  return out;
+}
 /** A fresh, recoloured copy of a piece (position / normal / color, non-indexed: merges with `GB` parts).
- *  `pal[role]` replaces that role's colour (missing = keep the pack's colour); `remap` can move vertices to another role. */
-export function kitGeo(name: string, pal: (string | undefined)[], remap?: (role: number, x: number, y: number, z: number) => number): BufferGeometry {
+ *  `pal[role]` replaces that role's colour (missing = keep the pack's colour); `remap` can move vertices to another role;
+ *  `fat` pushes the surface out by that much (piece units) to thicken thin parts (LIGHT vertices, i.e. bow strings, stay). */
+export function kitGeo(name: string, pal: (string | undefined)[], remap?: (role: number, x: number, y: number, z: number) => number, fat = 0): BufferGeometry {
   const p = pieces.get(name)!, n = p.role.length, col = new Float32Array(n * 3);
   const tints = pal.map((c) => (c ? new Color(c).convertLinearToSRGB() : null));
   for (let i = 0; i < n; i++) {
@@ -58,8 +76,13 @@ export function kitGeo(name: string, pal: (string | undefined)[], remap?: (role:
     if (t) { const k = Math.min(1.25, Math.max(0.55, Math.max(r, g, b) / REF[role])); _c.setRGB(Math.min(1, t.r * k), Math.min(1, t.g * k), Math.min(1, t.b * k), SRGBColorSpace); } else _c.setRGB(r, g, b, SRGBColorSpace);
     col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b;
   }
+  const pos = p.pos.slice();
+  if (fat) {
+    const nor = (p.nor ??= smoothNormals(p));
+    for (let i = 0; i < n; i++) if (p.role[i] !== ROLE.LIGHT) for (let a = i * 3; a < i * 3 + 3; a++) pos[a] += nor[a] * fat;
+  }
   const geo = new BufferGeometry();
-  geo.setAttribute('position', new BufferAttribute(p.pos.slice(), 3));
+  geo.setAttribute('position', new BufferAttribute(pos, 3));
   geo.setAttribute('color', new Float32BufferAttribute(col, 3));
   geo.computeVertexNormals();   // non-indexed: flat normals
   return geo;

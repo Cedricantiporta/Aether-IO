@@ -32,7 +32,7 @@ function Model({ hero, tint, gear }: { hero: HeroClass; tint: string; gear?: str
   const kit = useWeaponKit();
   useEffect(() => {
     if (!ch.handR) return;
-    const w = hero === 'ARCHER' ? makeBow('#c9a052', 0) : hero === 'WIZARD' ? makeStaff('#8fb8ff', 0) : hero === 'NECROMANCER' ? makeStaff('#7a4ad0', 0) : hero === 'KNIGHT' ? makeSword('#c9a052', 0) : makeAxe('#c9a052', 0);
+    const w = hero === 'ARCHER' ? makeBow('#c9a052', 0) : hero === 'WIZARD' ? makeStaff('#8fb8ff', 0) : hero === 'NECROMANCER' ? makeStaff('#7a4ad0', 0, { necro: true }) : hero === 'KNIGHT' ? makeSword('#c9a052', 0) : makeAxe('#c9a052', 0);
     const g = new Group();
     g.quaternion.copy(HANDSLOT_QUAT);
     const mat = litMat({ roughness: 0.6, metalness: 0.3 });
