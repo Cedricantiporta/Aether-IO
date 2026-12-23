@@ -157,7 +157,8 @@ export function QtBatch({ sets, shadows, tint }: { sets: Map<string, Place[]>; s
       made.push(b);
     });
     setBatches(made);
-    return () => { for (const b of made) b.dispose(); };
+    // hidden first: this cleanup runs before React swaps the <primitive>s out, and drawing a disposed batch (null matrix texture) crashes the renderer
+    return () => { for (const b of made) { b.visible = false; b.dispose(); } };
   }, [multi, byMat, mats, shadows]);
   if (multi) return <group>{batches?.map((b, i) => <primitive key={i} object={b} />)}</group>;
   return (

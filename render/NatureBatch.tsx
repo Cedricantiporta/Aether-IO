@@ -51,7 +51,7 @@ const MERGE_CH = 48;
 function MergedChunk({ body, glow, lit, glowMat, cast, receive }: { body: BufferGeometry; glow: BufferGeometry | null; lit: Material; glowMat: Material; cast: boolean; receive: boolean }) {
   const g = useRef<Group>(null!);
   useEffect(() => { if (!body.boundingSphere) body.computeBoundingSphere(); const sp = body.boundingSphere!; return cullRegister(g.current, sp.center.x, sp.center.z, sp.radius, false); }, [body]);
-  useEffect(() => () => { body.dispose(); glow?.dispose(); }, [body, glow]);
+  useEffect(() => () => { body.visible = false; body.dispose(); if (glow) { glow.visible = false; glow.dispose(); } }, [body, glow]);   // (hidden first: drawing a disposed batch crashes the renderer)
   return (
     <group ref={g}>
       <mesh geometry={body} material={lit} castShadow={cast} receiveShadow={receive} />
@@ -112,7 +112,7 @@ export function NatureBatch({ q }: { q: QualityCfg }) {
     if (!multi) { setBatches(null); return; }
     const b = buildBatches(sets, kit, lit, glowMat, shadows);
     setBatches(b);
-    return () => { b.body.dispose(); b.glow?.dispose(); };
+    return () => { b.body.visible = false; b.body.dispose(); if (b.glow) { b.glow.visible = false; b.glow.dispose(); } };   // (hidden first: drawing a disposed batch crashes the renderer)
   }, [multi, sets, kit, lit, glowMat, shadows]);
   const qtSets = useMemo(() => { const m: Sets = new Map(); sets.forEach((l, k) => { if (isQt(k)) m.set(k, l); }); return m; }, [sets]);
   return (
