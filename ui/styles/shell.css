@@ -120,3 +120,6 @@ button.rpg-toggle[aria-checked='true'], .rpg-toggle[aria-checked='true'] { backg
 .pad-badge { position: absolute; left: 50%; bottom: -.7rem; transform: translateX(-50%); z-index: 8; }
 .pad-corner { position: absolute; right: -.3rem; bottom: -.3rem; z-index: 8; }
 .pad-focus { box-shadow: 0 0 0 4px #fff, 0 0 18px 4px rgba(255, 255, 255, .55) !important; }
+
+/* talent tree art inside the nodes / detail badge */
+.tt-dicon > .tt-art { position: absolute; inset: 0; }

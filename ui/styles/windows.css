@@ -272,7 +272,10 @@ button.fullmap-x, .fullmap-x { width: 2.6rem; height: 2.6rem; border-radius: var
   .cur-float { display: none; }
   .bag-body { grid-template-columns: 15.5rem minmax(0, 1fr) 15rem; gap: .7rem; padding: 0 .8rem; }
   .doll { padding: .4rem; }
-  .doll .rpg-slot { --cell: 3.3rem; }
+  .doll .rpg-slot { --cell: 2.9rem; }
+  .doll > div { gap: 0; }
+  .bag-power b { font-size: 1.6rem; }
+  .bag-stat-grid { margin-top: .1rem; }
   .bag-detail { padding: .7rem; border-radius: 18px; }
   .bag-grid-wrap { --cell: 4rem; }
   .slot-grid { gap: .45rem; }

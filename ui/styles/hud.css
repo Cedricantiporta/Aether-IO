@@ -68,6 +68,8 @@ button.upn-pill, .upn-pill { display: flex; align-items: center; gap: .45rem; pa
 .cur-row { display: flex; gap: .8rem; }
 .cpill { display: flex; align-items: center; gap: .45rem; padding: .3rem 1.1rem .3rem .5rem; border-radius: 999px; background: var(--glass); box-shadow: var(--shadow); font: 600 1.25rem var(--font-title); white-space: nowrap; }
 .cpill img { width: 2rem; height: 2rem; object-fit: contain; }
+.hud-root:has(.side-panel) .cur-float { left: 50%; right: auto; transform: translateX(-50%); }
+@media (max-width: 1200px) { .hud-root:has(.side-panel) .cur-row { flex-direction: column; gap: .3rem; } }
 .num-pop { animation: pop .3s ease-out; display: inline-block; }
 .cur-float { position: fixed; right: calc(var(--sar) + 1.4rem); top: calc(var(--sat) + .7rem); z-index: 1000; color: #fff; text-shadow: var(--ts); }
 
@@ -86,6 +88,8 @@ button.menu-btn, .menu-btn { position: relative; display: flex; flex-direction: 
 .dock .menu-btn { width: 5.6rem; font-size: 1rem; }
 .dock .menu-ic img { width: 3.2rem; height: 3.2rem; }
 .hud-runup .menu-btn { width: auto; min-width: 4.6rem; }
+.hud-menu { display: flex; gap: .15rem; }
+.hud-menu .hud-runup .menu-btn { min-width: 0; }
 button.adventure-btn, .adventure-btn { padding: 1rem 2.1rem; border-radius: 22px; background: var(--sun); color: #4a3a2e; font: 600 1.6rem var(--font-title); box-shadow: 0 6px 0 #d99a1c, 0 12px 20px rgba(0, 0, 0, .3); text-shadow: none; transition: transform .1s; }
 .adventure-btn:hover { filter: brightness(1.06); }
 .adventure-btn:active { transform: translateY(3px); }
@@ -95,7 +99,7 @@ button.adventure-btn, .adventure-btn { padding: 1rem 2.1rem; border-radius: 22px
 .hud-mm .mm-wrap { width: 10.4rem !important; height: 10.4rem !important; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, .3); background: rgba(var(--t), .6); }
 .hud-mm .mm-canvas { opacity: .95; }
 .hud-mm .mm-north, .hud-mm .mm-expand { display: none; }
-.area-pill { max-width: 100%; padding: .2rem .9rem; border-radius: 999px; background: var(--glass); text-align: center; font: 600 var(--fs-s) var(--font-title); min-height: 1.2rem; }
+.area-pill { white-space: nowrap; padding: .2rem .9rem; border-radius: 999px; background: var(--glass); text-align: center; font: 600 var(--fs-s) var(--font-title); min-height: 1.2rem; }
 
 /* ---- hit counter (under the minimap) ---- */
 .combo { display: flex; flex-direction: column; align-items: flex-end; min-height: 4.6rem; margin-right: .2rem; }
@@ -104,7 +108,7 @@ button.adventure-btn, .adventure-btn { padding: 1rem 2.1rem; border-radius: 22px
 .combo-box[data-n='3'] .combo-num { color: #ff9a3a; }
 .combo-word { font-size: 1.4rem; line-height: 1; -webkit-text-stroke: 5px #5b3216; paint-order: stroke fill; text-shadow: none; }
 .combo-time { display: block; width: calc(var(--p, 1) * 4rem); height: .32rem; margin-top: .25rem; border-radius: 999px; background: var(--sun); }
-.combo-pop { animation: comboPop .28s ease-out; }
+.combo-pop { animation: comboPop .28s ease-out; transform-origin: 100% 0; }
 .combo-finisher { font: 600 1.3rem var(--font-title); color: #ffe27a; text-shadow: 0 0 12px #ff9a00, 0 2px 0 #7a2a00; }
 .combo-finisher.combo-fin { animation: ready-flash 1.4s ease-in forwards; }
 @keyframes comboPop { 0% { transform: scale(1.4); } 100% { transform: scale(1); } }
@@ -242,6 +246,7 @@ button.interact-pill, .interact-pill { display: flex; align-items: center; gap: 
 .tut-hint:empty { display: none; }
 .loot-feed { position: absolute; left: calc(var(--sal) + 1.4rem); bottom: calc(var(--sab) + 1.1rem); z-index: 20; display: flex; flex-direction: column-reverse; align-items: flex-start; gap: .25rem; max-width: 18rem; pointer-events: none; }
 .toasts { position: absolute; left: 0; right: 0; top: max(7.5rem, calc(var(--stack, 0px) + .6rem)); z-index: 70; display: flex; flex-direction: column; align-items: center; gap: .35rem; pointer-events: none; }
+.hud-root.win-open .toasts { top: .4rem; }
 .toast-pill { display: flex; align-items: center; gap: .55rem; max-width: 92vw; padding: .35rem 1.1rem; border-radius: 999px; background: var(--glass); color: #fff; font-size: var(--fs-s); text-shadow: var(--ts); box-shadow: var(--shadow); }
 .toast-pill.warn { background: rgba(120, 34, 38, .88); }
 .toast-dot { flex: none; width: .6rem; height: .6rem; border-radius: 50%; }
@@ -287,8 +292,17 @@ button.sc-skip, .sc-skip { position: absolute; right: calc(var(--sar) + 1.4rem);
 .is-touch .hud-notices .upn-hint { display: none; }
 .is-touch .hud-bc { align-self: end; }
 .is-touch .hud-br { padding-bottom: 5.2rem; }
-.is-touch .interact-stack { left: auto; transform: none; right: calc(var(--sar) + .8rem); bottom: calc(var(--sab) + 22px + var(--u) * 3.1); align-items: flex-end; }
-.is-touch .loot-feed { left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + 5.2rem); align-items: center; }
+.is-touch .interact-stack { bottom: calc(var(--sab) + 5.6rem); }
+.is-touch .loot-feed { left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + .6rem); align-items: center; }
+:root[data-town='1'] .is-touch .loot-feed, :root[data-town='1'].is-touch .loot-feed { bottom: calc(var(--sab) + 9rem); }
+.is-touch .combo { margin-left: .4rem; flex-direction: row; align-items: center; gap: .5rem; min-height: 0; }
+.is-touch .combo-box { align-items: flex-start; }
 .is-touch .tut-hint { bottom: 40%; }
-.is-touch .sc-tip { bottom: 36%; white-space: normal; max-width: 40vw; text-align: center; }
+.is-touch .sc-tip { bottom: 36%; white-space: normal; max-width: 27vw; left: 45%; text-align: center; }
 .is-touch .sc-skip { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab) + .6rem); }
+
+/* ---- announcer banner (biome / boss / elite) ---- */
+.k-title { display: flex; align-items: center; justify-content: center; max-width: 80vw; font-family: var(--font-title); font-weight: 600; text-align: center; text-shadow: var(--ts); }
+.k-sub { font: 600 1.1rem var(--font-title); color: var(--soft); text-shadow: var(--ts); text-align: center; }
+.is-phone .k-title { max-width: 44vw; font-size: 1.2rem !important; }
+body:has(.k-title) .sc-tip { visibility: hidden; }

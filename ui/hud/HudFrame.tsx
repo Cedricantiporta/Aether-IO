@@ -49,6 +49,7 @@ export const HudFrame: React.FC<{ town?: boolean }> = ({ town }) => {
     <div className="hud" data-testid={town ? 'village-hud' : 'run-hud'}>
       <div className="hud-tl">
         <Vitals />
+        {device.touch && <ComboMeter />}   {/* (touch: the right side belongs to the thumb cluster) */}
         <div className="hud-quests"><QuestTracker /></div>
         <div className="hud-notices"><UpgradeNotice /></div>
       </div>
@@ -63,7 +64,7 @@ export const HudFrame: React.FC<{ town?: boolean }> = ({ town }) => {
       <div className="hud-tr">
         <div className="hud-tr-top">
           <div className="hud-tr-left">
-            <div className="hud-menu"><MenuButtons /></div>
+            <div className="hud-menu">{device.touch && inRun && <UpgradesButton />}<MenuButtons /></div>
             <div className="hud-cur"><Currency /></div>
           </div>
           <div className="hud-map">
@@ -71,8 +72,8 @@ export const HudFrame: React.FC<{ town?: boolean }> = ({ town }) => {
             <TownClock />
           </div>
         </div>
-        {inRun && <UpgradesButton />}
-        <ComboMeter />
+        {!device.touch && inRun && <UpgradesButton />}
+        {!device.touch && <ComboMeter />}
       </div>
       <div className="hud-bc">
         {!device.touch && <div className="hud-bar"><ActionBar /></div>}

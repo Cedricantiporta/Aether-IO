@@ -23,3 +23,7 @@ button.tc-auto.on, .tc-auto.on { background: rgba(255, 255, 255, .94); color: va
 .tc-auto .spin-ring { width: 120%; height: 120%; margin: -60% 0 0 -60%; }
 .tc-ring { display: none; }
 .cap-pill { padding: .35rem 1rem; border-radius: 999px; background: var(--glass); font-size: var(--fs-s); color: #fff; white-space: nowrap; }
+/* in town the dock takes the thumb skills' place: only the dash stays (cave fights bring the cluster back) */
+:root[data-town='1'][data-fight='0'] .tc-cluster > *:not(:has([data-testid='tc-dash'])) { display: none; }
+:root[data-town='1'][data-fight='0'] .tc-cluster > * { right: calc(var(--u) * .8) !important; bottom: calc(var(--u) * 2.6) !important; }
+:root[data-town='1'][data-fight='0'] .tc-cluster.left > * { right: auto !important; left: calc(var(--u) * .8) !important; }
