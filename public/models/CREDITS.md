@@ -12,5 +12,7 @@
   **KayKit** Dungeon Remastered, Halloween Bits and Medieval Hexagon Pack by Kay Lousberg, https://github.com/KayKit-Game-Assets, CC0 1.0. Built by `art/tools/build_kk_props.mjs`.
 - Regular monsters (`creatures/monsters_v1.bin`: blobs, orcs, demons, ghosts, dragon, wolf and others, with their animations): **Quaternius** — Ultimate Monsters (and the animated wolf from the animals pack) — https://quaternius.com — CC0 1.0. Converted by `art/tools/bake_monsters.mjs`.
 
+- Glacius the Frost Wyrm (`render/wyrmMesh.ts`, bundled): **Low Poly Ice Dragon** by xTerryx, https://opengameart.org/content/low-poly-ice-dragon, CC0 1.0. Converted by `art/tools/bake_ice_dragon.py`.
+
 Sourced via the `hearthling` npm package (which credits KayKit and Kenney).
 Everything else (enemies, bosses, projectiles, VFX, buildings, terrain) is procedurally generated in code.
