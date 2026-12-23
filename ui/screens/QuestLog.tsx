@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText, Check, ChevronDown, Lock, MapPin, Navigation } from '../components/GoldIcons';
 import { useShallow } from 'zustand/react/shallow';
 import { Modal } from '../components/Modal';
+import { Tabs } from '../components/Tabs';
 import { storyCap, liveStep } from '../../questUnlocks';
 import { useUiStore } from '../uiStore';
 import { useGameStore } from '../../store';
@@ -37,20 +38,20 @@ const rewardItem = (id: string, qty: number): Item | null => {
   return def ? lootItem(def, qty) : null;
 };
 const CurSlot: React.FC<{ icon: React.ReactNode; n: number; label: string }> = ({ icon, n, label }) => (
-  <div className="qw-ri" {...tip(<SimpleTip title={`${n.toLocaleString()} ${label}`} />)}>
-    <div className="rpg-slot fluid qw-cur">{icon}<span className="slot-qty">{n.toLocaleString()}</span></div>
+  <div className="rew-i" {...tip(<SimpleTip title={`${n.toLocaleString()} ${label}`} />)}>
+    <div className="rpg-slot fluid">{icon}<span className="slot-qty">{n.toLocaleString()}</span></div>
   </div>
 );
 export const Rewards: React.FC<{ r: NpcReward; scale?: boolean; xp?: number; side?: boolean }> = ({ r, scale, xp, side }) => {
   const g = (r as NpcReward).gold, gems = r.gems, items = (r as NpcReward).items;
   const list: [string, number][] = [...(items ?? []).map((it) => [it.id, it.qty ?? 1] as [string, number])];
   return (
-    <div className="qw-rew">
-      {!!xp && <CurSlot icon={<span className="qw-xp">EXP</span>} n={xp} label="EXP" />}
+    <div className="rew">
+      {!!xp && <CurSlot icon={<span className="rew-xp">EXP</span>} n={xp} label="EXP" />}
       {!!g && <CurSlot icon={<CoinGlyph size={34} />} n={scale ? Math.round(g * GOLD_SCALE * (side ? SIDE_GOLD_MUL : 1)) : g} label="Gold" />}
       {!!r.rawGold && <CurSlot icon={<CoinGlyph size={34} />} n={r.rawGold} label="Gold" />}
       {!!gems && <CurSlot icon={<GemGlyph size={34} />} n={gems} label="Gems" />}
-      {list.map(([id, n]) => { const it = rewardItem(id, n); return it ? <div key={id} className="qw-ri"><ItemSlot item={it} fluid size="100%" iconSize="78%" qty={n} tooltip="none" compare={false} /></div> : null; })}
+      {list.map(([id, n]) => { const it = rewardItem(id, n); return it ? <div key={id} className="rew-i"><ItemSlot item={it} fluid size="100%" iconSize="78%" qty={n} tooltip="none" compare={false} /></div> : null; })}
     </div>
   );
 };
@@ -100,96 +101,93 @@ export const QuestLog: React.FC = () => {
   }, [open, tab, sel, story.step, liveMainId, side?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Modal open={open} onClose={() => setOpen(false)} title="Quests" icon={<ScrollText size={20} />} width="min(62rem, 96vw)" z={250} full>
-      <div className="qw" data-testid="quest-log">
-        <div className="qw-tabs">
-          {([['MAIN', 'Main'], ['SIDE', 'Side']] as [Tab, string][]).map(([t, l]) => (
-            <button key={t} className={`qw-tab pe ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{l}{t === 'SIDE' && npcActive.length > 0 && <span className="qw-n">{npcActive.length}</span>}{(t === 'MAIN' ? dotMain : dotSide) && <i className="red-dot" data-testid={`qw-dot-${t}`} />}</button>
-          ))}
-        </div>
+    <Modal open={open} onClose={() => setOpen(false)} title="Quests" icon={<ScrollText size={30} />} width="min(62rem, 96vw)" z={250} full>
+      <div className="ql" data-testid="quest-log">
+        <Tabs<Tab> value={tab} onChange={setTab} items={[
+          { id: 'MAIN', label: <>Main{dotMain && <i className="red-dot" data-testid="qw-dot-MAIN" />}</> },
+          { id: 'SIDE', label: <>Side{npcActive.length > 0 && <span className="tag">{npcActive.length}</span>}{dotSide && <i className="red-dot" data-testid="qw-dot-SIDE" />}</> },
+        ]} />
 
         {tab === 'MAIN' && (
-          <div className="qw-body">
-            <div className="qw-list rpg-scroll">
-              {chapIdx.map((c, ci) => {
+          <div className="ql-body">
+            <div className="ql-list rpg-scroll">
+              {chapIdx.map((c) => {
                 const locked = story.step < c.a, done = story.step >= c.b, isOpen = openChap === c.id;
                 return (
-                  <div key={c.id} className={`qw-chap ${locked ? 'locked' : ''} ${done ? 'done' : ''} ${isOpen ? 'open' : ''}`} data-ch={ci}>
-                    <button className="qw-chap-h pe" onClick={() => !locked && setOpenChap(isOpen ? '' : c.id)}>
-                      <span>{c.title}</span>{locked ? <Lock size={14} /> : done ? <Check size={15} /> : <ChevronDown size={15} style={{ transform: isOpen ? 'rotate(180deg)' : undefined }} />}
+                  <React.Fragment key={c.id}>
+                    <button className="row ql-chap pe" disabled={locked} onClick={() => setOpenChap(isOpen ? '' : c.id)}>
+                      <span>{c.title}</span>{locked ? <Lock size={16} /> : done ? <Check size={17} className="ok" /> : <ChevronDown size={17} style={{ transform: isOpen ? 'rotate(180deg)' : undefined }} />}
                     </button>
                     {isOpen && !locked && STORY.slice(c.a, Math.min(c.b, cap + 1)).map((s, k) => {
                       const i = c.a + k, st = i < story.step ? 'done' : i === story.step ? 'cur' : 'lock';
                       return (
-                        <button key={s.id} className={`qw-step pe ${st} ${sel === i ? 'sel' : ''}`} onClick={() => st !== 'lock' && setSel(i)} disabled={st === 'lock'}>
-                          <span>{k + 1}. {st === 'lock' ? '???' : s.title}{st === 'cur' && isNew('main:' + s.id) && <b className="qw-new">NEW</b>}</span>
-                          {st === 'done' ? <Check size={14} className="ok" /> : st === 'cur' ? <b className="qbadge">Q</b> : <Lock size={13} />}
+                        <button key={s.id} className={`row ql-step pe ${sel === i ? 'is-sel' : ''}`} onClick={() => st !== 'lock' && setSel(i)} disabled={st === 'lock'}>
+                          <span>{k + 1}. {st === 'lock' ? '???' : s.title}{st === 'cur' && isNew('main:' + s.id) && <b className="tag sun ql-new">NEW</b>}</span>
+                          {st === 'done' ? <Check size={16} className="ok" /> : st === 'cur' ? <b className="qbadge">Q</b> : <Lock size={15} />}
                         </button>
                       );
                     })}
-                  </div>
+                  </React.Fragment>
                 );
               })}
-              {held && story.step < STORY.length && <div className="qw-none">Nothing new right now. Rest in your bed at home: someone may come knocking.</div>}
+              {held && story.step < STORY.length && <div className="soft">Nothing new right now. Rest in your bed at home: someone may come knocking.</div>}
             </div>
             {step ? (
-              <div className="qw-det">
-                <div className="qw-banner" data-ch={chapIdx.indexOf(chap)}>
-                  <div className="qw-seal"><ScrollText size={20} /></div>
+              <div className="ql-det">
+                <div className="ql-banner">
+                  <div className="mark"><ScrollText size={24} /></div>
                   <div><em>{chap.title}</em><b>{step.title}</b></div>
                 </div>
-                <div className="qw-cols">
-                  <div className="qw-text">
+                <div className="ql-cols">
+                  <div className="ql-text">
                     <p>{chap.blurb}</p>
-                    {step.talk && sel <= story.step && <p className="qw-quote">“{(step.wait ?? step.talk)[0]}”{step.npc && <span>{step.npc}</span>}</p>}
+                    {step.talk && sel <= story.step && <p className="ql-quote">“{(step.wait ?? step.talk)[0]}”{step.npc && <span>{step.npc}</span>}</p>}
                   </div>
-                  <div className="qw-side">
-                    <div className="qw-sec">Objective</div>
-                    <div className="qw-obj">{sel < story.step ? <><Check size={14} /> Completed</> : <>{step.line}{stepCount(step) > 1 ? <b> {Math.min(story.p, stepCount(step))} / {stepCount(step)}</b> : null}</>}</div>
-                    <div className="qw-sec">Rewards</div>
+                  <div className="ql-side">
+                    <div className="sec">Objective</div>
+                    <div className="ql-obj">{sel < story.step ? <><Check size={15} /> Completed</> : <>{step.line}{stepCount(step) > 1 ? <b> {Math.min(story.p, stepCount(step))} / {stepCount(step)}</b> : null}</>}</div>
+                    <div className="sec">Rewards</div>
                     <Rewards r={step.reward} scale xp={questXp('STORY', level)} />
                   </div>
                 </div>
                 {sel === story.step && (
-                  <div className="qw-btns">
-                    <button className="qw-btn pe" onClick={track}><MapPin size={15} /> Track</button>
-                    {inRun && mainTown && <button className="qw-btn gold pe" onClick={() => { setOpen(false); offerTeleport(); }}><Navigation size={15} /> Back to town</button>}
+                  <div className="ql-btns">
+                    {inRun && mainTown && <button className="rpg-btn pe" onClick={() => { setOpen(false); offerTeleport(); }}><Navigation size={17} /> Back to town</button>}
+                    <button className="rpg-btn rpg-btn-primary pe" onClick={track}><MapPin size={17} /> Track</button>
                   </div>
                 )}
               </div>
-            ) : <div className="qw-det"><div className="qw-banner"><div><b>The story is complete</b></div></div><div className="qw-text"><p>The Font shines again. Ascension awaits at the gate.</p></div></div>}
+            ) : <div className="ql-det"><div className="ql-banner"><div><b>The story is complete</b></div></div><div className="ql-text"><p>The Font shines again. Ascension awaits at the gate.</p></div></div>}
           </div>
         )}
 
         {tab === 'SIDE' && (
-          <div className="qw-body">
-            <div className="qw-list rpg-scroll">
-              {npcActive.length === 0 && npcOpen.length === 0 && npcLocked.length === 0 && <div className="qw-none">No requests right now. Look for a blue ! above someone's head.</div>}
-              {npcActive.length > 0 && <div className="qw-grp">Active</div>}
+          <div className="ql-body">
+            <div className="ql-list rpg-scroll">
+              {npcActive.length === 0 && npcOpen.length === 0 && npcLocked.length === 0 && <div className="soft">No requests right now. Look for a blue ! above someone's head.</div>}
+              {npcActive.length > 0 && <div className="sec">Active</div>}
               {npcActive.map((d) => <SideRow key={d.id} d={d} sel={side?.id === d.id} onSel={setSideSel} ready={npcQuestReady(d, nq, inv)} />)}
-              {npcOpen.length > 0 && <div className="qw-grp">Offered around town</div>}
+              {npcOpen.length > 0 && <div className="sec">Offered around town</div>}
               {npcOpen.map((d) => <SideRow key={d.id} d={d} sel={side?.id === d.id} onSel={setSideSel} offer fresh={isNew(sideQuestId(d.id))} />)}
-              {npcLocked.length > 0 && <div className="qw-grp">Unlocks at a higher level</div>}
+              {npcLocked.length > 0 && <div className="sec">Higher level</div>}
               {npcLocked.map((d) => <SideRow key={d.id} d={d} sel={side?.id === d.id} onSel={setSideSel} lockLv={npcQuestMinLevel(d)} />)}
             </div>
             {side && (() => {
               const active = npcActive.includes(side), ready = active && npcQuestReady(side, nq, inv), n = npcQuestProgress(side, nq, inv);
               const lockLv = npcLocked.includes(side) ? npcQuestMinLevel(side) : 0;
               return (
-                <div className="qw-det">
-                  <div className="qw-banner npc"><div className="qw-seal"><ScrollText size={20} /></div><div><em>{side.giver}</em><b>{side.title}</b></div></div>
-                  <div className="qw-cols">
-                    <div className="qw-text"><p className="qw-quote">“{side.intro[0]}”<span>{side.giver}</span></p></div>
-                    <div className="qw-side">
-                      <div className="qw-sec">Objective</div>
-                      <div className="qw-obj">{lockLv ? <><Lock size={13} /> Requires Lv {lockLv} (you are Lv {rank}). {side.summary}</> : !active ? `Talk to ${side.giver} to start` : ready ? `Done! Return to ${side.turnIn ?? side.giver}.` : <>{side.summary}{side.objective.count > 1 ? <b> {n} / {side.objective.count}</b> : null}</>}</div>
-                      <div className="qw-sec">Rewards</div>
+                <div className="ql-det">
+                  <div className="ql-banner"><div className="mark"><ScrollText size={24} /></div><div><em>{side.giver}</em><b>{side.title}</b></div></div>
+                  <div className="ql-cols">
+                    <div className="ql-text"><p className="ql-quote">“{side.intro[0]}”<span>{side.giver}</span></p></div>
+                    <div className="ql-side">
+                      <div className="sec">Objective</div>
+                      <div className="ql-obj">{lockLv ? <><Lock size={14} /> Requires Lv {lockLv} (you are Lv {rank}). {side.summary}</> : !active ? `Talk to ${side.giver} to start` : ready ? `Done! Return to ${side.turnIn ?? side.giver}.` : <>{side.summary}{side.objective.count > 1 ? <b> {n} / {side.objective.count}</b> : null}</>}</div>
+                      <div className="sec">Rewards</div>
                       <Rewards r={side.reward} scale side xp={questXp('SIDE', level)} />
                     </div>
                   </div>
-                  {active && <div className="qw-btns"><button className="qw-btn pe" onClick={() => { setOpen(false); trackQuest('side:' + side.id, side.title); }}><MapPin size={15} /> Track</button>
-                    </div>}
-                  {!active && !lockLv && <div className="qw-btns"><button className="qw-btn pe" data-testid="side-track-offer" onClick={() => { setOpen(false); trackQuest('side:' + side.id, side.title); }}><MapPin size={15} /> Track</button></div>}
+                  {(active || !lockLv) && <div className="ql-btns"><button className="rpg-btn rpg-btn-primary pe" data-testid={active ? undefined : 'side-track-offer'} onClick={() => { setOpen(false); trackQuest('side:' + side.id, side.title); }}><MapPin size={17} /> Track</button></div>}
                 </div>
               );
             })()}
@@ -201,8 +199,8 @@ export const QuestLog: React.FC = () => {
 };
 
 const SideRow: React.FC<{ d: NpcQuestDef; sel: boolean; onSel: (id: string) => void; ready?: boolean; offer?: boolean; fresh?: boolean; lockLv?: number }> = ({ d, sel, onSel, ready, offer, fresh, lockLv }) => (
-  <button className={`qw-step pe ${sel ? 'sel' : ''} ${ready ? 'ready' : ''} ${lockLv ? 'lvlock' : offer ? 'offer' : 'cur'}`} onClick={() => onSel(d.id)} data-testid={lockLv ? 'side-locked' : undefined}>
-    <span>{d.title} <em>· {d.giver}</em>{fresh && <b className="qw-new">NEW</b>}</span>
-    {lockLv ? <b className="qw-lv"><Lock size={11} /> Lv {lockLv}</b> : ready ? <Check size={14} className="ok" /> : offer ? <b className="qbadge blue">!</b> : <b className="qbadge blue">Q</b>}
+  <button className={`row ql-step pe ${sel ? 'is-sel' : ''}`} onClick={() => onSel(d.id)} data-testid={lockLv ? 'side-locked' : undefined}>
+    <span>{d.title} <em>· {d.giver}</em>{fresh && <b className="tag sun ql-new">NEW</b>}</span>
+    {lockLv ? <b className="tag"><Lock size={12} /> Lv {lockLv}</b> : ready ? <Check size={16} className="ok" /> : offer ? <b className="qbadge blue">!</b> : <b className="qbadge blue">Q</b>}
   </button>
 );

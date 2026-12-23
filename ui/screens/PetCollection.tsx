@@ -13,7 +13,6 @@ import { useUiStore } from '../uiStore';
 import { useGameStore } from '../../store';
 import { PET_MILESTONES, PET_TOTAL } from '../../petCollection';
 import { RARITY_RANK, RARITY_TEXT } from '../lib/game';
-import './collection.css';
 
 const SIL: React.CSSProperties = { filter: 'brightness(0) opacity(.6)' };
 const byRank = (a: { rarity: keyof typeof RARITY_RANK; name: string }, b: { rarity: keyof typeof RARITY_RANK; name: string }) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name);
@@ -33,28 +32,27 @@ export const PetCollectionDialog: React.FC = () => {
   const unreg = pets.filter((p) => have.has(p.id) && !regd.has(p.id)).length;
   const next = PET_MILESTONES.find((m) => n < m.n);
   return (
-    <Modal open={open} onClose={() => close(false)} title="Pet Collection" icon={<CutePaw size={20} />} width="min(60rem, calc(100vw - 1.5rem))" z={250}>
+    <Modal open={open} onClose={() => close(false)} title="Pet Collection" icon={<CutePaw size={30} />} width="min(62rem, calc(100vw - 1.5rem))" z={250}>
       <div className="pc" data-testid="pet-collection">
         <div className="pc-left">
-          <div className="pc-banner">
-            <div className="pc-banner-ic"><CutePaw size={22} /></div>
-            <div className="pc-banner-tx">
-              <b>Gotta befriend them all!</b>
-              <small>Register each species you own. Rewards unlock by themselves.</small>
-              <div className="pc-bar"><i style={{ width: `${PET_TOTAL ? (n / PET_TOTAL) * 100 : 0}%` }} /></div>
+          <div className="row">
+            <div className="row-main">
+              <div className="row-name">Gotta befriend them all!</div>
+              <div className="row-sub">Register each species you own. Rewards unlock by themselves.</div>
+              <span className="meter sun pc-bar"><div style={{ width: `${PET_TOTAL ? (n / PET_TOTAL) * 100 : 0}%` }} /></span>
             </div>
             <div className="pc-count"><b data-testid="pet-collection-count">{n} / {PET_TOTAL}</b><small>registered</small></div>
           </div>
 
-          <div className="pc-next" data-testid="pet-next">
-            <Crown size={20} />
+          <div className="row" data-testid="pet-next">
+            <div className="mark sun"><Crown size={20} /></div>
             {next
-              ? <div><b>Next reward: {next.n} registered ({next.n - n} to go)</b><span className="pc-chips">{chips(next.label).map((c) => <i key={c}>{c}</i>)}</span></div>
-              : <div data-testid="pet-title"><b>Beast Whisperer</b><span>You befriended every species. The pets bow to you!</span></div>}
+              ? <div className="row-main"><div className="row-name">Next reward: {next.n} registered ({next.n - n} to go)</div><span className="pc-chips">{chips(next.label).map((c) => <i key={c}>{c}</i>)}</span></div>
+              : <div className="row-main" data-testid="pet-title"><div className="row-name">Beast Whisperer</div><span className="row-sub">You befriended every species. The pets bow to you!</span></div>}
           </div>
 
-          <div className="pc-sec">Species <small>colour = owned, shadow = to find</small>
-            {unreg > 1 && <button className="rpg-btn rpg-btn-sm rpg-btn-primary pe" data-testid="pet-register-all" onClick={() => register()}>Register all ({unreg})</button>}
+          <div className="sec">Species <small>colour = owned, shadow = to find</small>
+            {unreg > 1 && <button className="rpg-btn rpg-btn-sm rpg-btn-primary pe end" data-testid="pet-register-all" onClick={() => register()}>Register all ({unreg})</button>}
           </div>
           <div className="pc-grid" data-testid="pet-tiles">
             {pets.map((p) => {
@@ -62,9 +60,9 @@ export const PetCollectionDialog: React.FC = () => {
               return (
                 <div key={p.id} data-owned={ok} data-registered={isReg} className={`pc-tile ${ok ? (isReg ? 'reg' : '') : 'off'}`}>
                   {ok && !isReg && <i className="pc-dot" />}
-                  {ok ? <ItemSlot item={p} size="2.7rem" iconSize={32} tooltip="buy" compare={false} /> : <div style={SIL}><ItemSlot item={p} size="2.7rem" iconSize={32} tooltip="none" compare={false} /></div>}
+                  {ok ? <ItemSlot item={p} size="3.4rem" iconSize={38} tooltip="buy" compare={false} /> : <div style={SIL}><ItemSlot item={p} size="3.4rem" iconSize={38} tooltip="none" compare={false} /></div>}
                   <span style={{ color: ok ? RARITY_TEXT[p.rarity] : 'var(--text-dim)' }}>{ok ? p.name : '???'}</span>
-                  {ok ? (isReg ? <em className="pc-ok">Registered</em> : <button className="rpg-btn rpg-btn-sm rpg-btn-primary pe" data-testid="pet-register" onClick={() => register(p.id)}>Register</button>)
+                  {ok ? (isReg ? <em className="pc-ok">Registered</em> : <button className="rpg-btn rpg-btn-sm pe" data-testid="pet-register" onClick={() => register(p.id)}>Register</button>)
                     : <em style={{ color: RARITY_TEXT[p.rarity] }}>{p.rarity.toLowerCase()}</em>}
                 </div>
               );
@@ -73,21 +71,21 @@ export const PetCollectionDialog: React.FC = () => {
         </div>
 
         <div className="pc-right">
-          <div className="pc-sec">Rewards <small>{claimed.length} / {PET_MILESTONES.length} unlocked</small></div>
+          <div className="sec">Rewards <small>{claimed.length} / {PET_MILESTONES.length} unlocked</small></div>
           <div className="pc-list" data-testid="pet-milestones">
             {PET_MILESTONES.map((m) => {
               const got = claimed.includes(m.n);
               return (
-                <div key={m.n} data-reached={n >= m.n} data-claimed={got} className={`pc-row ${m.final ? 'final' : ''} ${got ? 'done' : 'lockedrow'}`}>
-                  <span className="pc-n">{m.final ? <Crown size={18} /> : m.n}</span>
-                  <span className="pc-tx">
+                <div key={m.n} data-reached={n >= m.n} data-claimed={got} className={`row ${got ? 'done' : ''}`}>
+                  <span className={`mark ${got ? 'good' : ''}`}>{m.final ? <Crown size={18} /> : m.n}</span>
+                  <span className="row-main">
                     <span className="pc-chips">
                       {chips(m.label).map((c) => <i key={c}>{c}</i>)}
                       {m.final && <i className="gem">{m.gems?.toLocaleString()} gems</i>}
                       {m.final && <i className="gem">Title: {m.title}</i>}
                     </span>
                   </span>
-                  <span className="pc-st">{got ? 'Unlocked' : `${m.n - n} to go`}</span>
+                  <span className="row-end">{got ? 'Unlocked' : `${m.n - n} to go`}</span>
                 </div>
               );
             })}

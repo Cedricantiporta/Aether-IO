@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen } from '../components/GoldIcons';
 import { ITEMS_POOL, PETS_POOL, SKILLS_INFO } from '../../constants';
 import { Modal } from '../components/Modal';
+import { Tabs } from '../components/Tabs';
 import { ItemSlot } from '../components/ItemSlot';
 import { SkillIcon } from '../components/ItemIcon';
 import { tip } from '../components/Tooltip';
@@ -52,107 +53,109 @@ export const CodexDialog: React.FC = () => {
   const loot = [...LOOT].sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity] || a.name.localeCompare(b.name));
 
   return (
-    <Modal open={open} onClose={() => close(false)} title="Codex" icon={<BookOpen size={20} />} width="40rem" z={250} full>
-      <div className="flex gap-2 mb-3">
-        {TABS.map((t) => <button key={t} className={`rpg-subtab pe ${tab === t ? 'is-active' : ''}`} onClick={() => setTab(t)}>{t}</button>)}
-        <button className="rpg-subtab pe ml-auto" onClick={() => useUiStore.getState().openStory(true)} data-testid="open-story">STORY</button>
+    <Modal open={open} onClose={() => close(false)} title="Codex" icon={<BookOpen size={30} />} width="min(54rem, 96vw)" z={250} full>
+      <div className="cx">
+      <div className="cx-top">
+        <Tabs<typeof TABS[number]> value={tab} onChange={setTab} items={TABS.map((t) => ({ id: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} />
+        <button className="rpg-btn rpg-btn-sm pe ml-auto" onClick={() => useUiStore.getState().openStory(true)} data-testid="open-story">Story</button>
       </div>
-      <div className="mb-3" data-testid="codex-progress">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="rpg-label">{tab.charAt(0) + tab.slice(1).toLowerCase()} {found} / {total} discovered</span>
-          {done && !claimed.includes(tk) && <button className="rpg-btn pe ml-auto" data-testid="codex-claim" onClick={() => claim(tk)}>Claim {CODEX_REWARD_GEMS} gems</button>}
-          {done && claimed.includes(tk) && <span className="rpg-label ml-auto" style={{ color: '#6ee7a0' }}>Complete - reward claimed</span>}
-          {!done && <span className="rpg-label ml-auto opacity-70">100% reward: {CODEX_REWARD_GEMS} gems</span>}
+      <div data-testid="codex-progress">
+        <div className="cx-prog">
+          <span>{found} / {total} discovered</span>
+          {done && !claimed.includes(tk) && <button className="rpg-btn rpg-btn-sm rpg-btn-primary pe" data-testid="codex-claim" onClick={() => claim(tk)}>Claim {CODEX_REWARD_GEMS} gems</button>}
+          {done && claimed.includes(tk) && <span style={{ color: 'var(--good)' }}>Complete, reward claimed</span>}
+          {!done && <span className="soft">100% reward: {CODEX_REWARD_GEMS} gems</span>}
         </div>
-        <div className="rpg-bar thin"><div className="fill" style={{ ['--fill' as any]: total ? found / total : 0 }} /></div>
+        <div className="meter sun"><div style={{ width: `${total ? (found / total) * 100 : 0}%` }} /></div>
       </div>
-      <div className="rpg-frame p-4 rpg-scroll codex-frame" style={{ height: '26rem' }}>
+      <div className="cx-page rpg-scroll">
         {tab === 'LOOT' ? (
-          <div className="grid grid-cols-2 gap-2" data-testid="codex-loot">
+          <div className="cx-grid" data-testid="codex-loot">
             {loot.map((l) => {
               const ok = dLoot.has(l.name);
               return (
-                <div key={l.id} className="rpg-frame flex items-center gap-2 p-2" data-discovered={ok}>
+                <div key={l.id} className="row" data-discovered={ok}>
                   {ok ? <ItemSlot item={lootItem(l)} size="3.4rem" iconSize={36} tooltip="buy" compare={false} /> : <Mystery><ItemSlot item={lootItem(l)} size="3.4rem" iconSize={36} tooltip="none" compare={false} /></Mystery>}
                   {ok ? (
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm leading-tight" style={{ color: RARITY_TEXT[l.rarity] }}>{l.name}</div>
-                      <div className="rpg-label !text-[.5rem]">{l.rarity} · sells {l.price.toLocaleString()} G</div>
-                      <div className="text-[.62rem] text-[var(--text-dim)] leading-tight">{lootSources(l.id).map(srcName).join(', ')}</div>
-                      {lootCraftUse(l.id) && <div className="text-[.6rem] leading-tight" style={{ color: '#e9b949' }}>{lootCraftUse(l.id)}</div>}
+                    <div className="row-main">
+                      <div className="row-name" style={{ color: RARITY_TEXT[l.rarity] }}>{l.name}</div>
+                      <div className="row-sub">{l.rarity} · sells {l.price.toLocaleString()} G</div>
+                      <div className="row-sub">{lootSources(l.id).map(srcName).join(', ')}</div>
+                      {lootCraftUse(l.id) && <div className="row-sub" style={{ color: 'var(--gold-light)' }}>{lootCraftUse(l.id)}</div>}
                     </div>
-                  ) : <div className="font-bold text-sm text-[var(--text-dim)]">???</div>}
+                  ) : <div className="row-name soft">???</div>}
                 </div>
               );
             })}
           </div>
         ) : tab === 'PETS' ? (
-          <div className="grid grid-cols-2 gap-2" data-testid="codex-pets">
+          <div className="cx-grid" data-testid="codex-pets">
             {pets.map((p) => {
               const ok = dPets.has(p.name);
               return (
-                <div key={p.id} className="rpg-frame flex items-center gap-2 p-2" data-discovered={ok}>
+                <div key={p.id} className="row" data-discovered={ok}>
                   {ok ? <div style={p.summonOnly ? { filter: 'drop-shadow(0 0 6px rgba(197,139,255,.5))' } : undefined}><ItemSlot item={p} size="3.6rem" iconSize={40} tooltip="buy" compare={false} /></div>
                     : <Mystery><ItemSlot item={p} size="3.6rem" iconSize={40} tooltip="none" compare={false} /></Mystery>}
                   {ok ? (
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm leading-tight" style={{ color: RARITY_TEXT[p.rarity] }}>{p.name}</div>
-                      <div className="rpg-label !text-[.5rem]">{p.rarity}{p.summonOnly ? ' · Summon only' : ` · ${p.price.toLocaleString()} G`}</div>
-                      <div className="text-[.62rem] text-[var(--text-dim)] leading-tight">{p.description}</div>
+                    <div className="row-main">
+                      <div className="row-name" style={{ color: RARITY_TEXT[p.rarity] }}>{p.name}</div>
+                      <div className="row-sub">{p.rarity}{p.summonOnly ? ' · Summon only' : ` · ${p.price.toLocaleString()} G`}</div>
+                      <div className="row-sub">{p.description}</div>
                     </div>
-                  ) : <div className="font-bold text-sm text-[var(--text-dim)]">???</div>}
+                  ) : <div className="row-name soft">???</div>}
                 </div>
               );
             })}
           </div>
         ) : tab === 'ITEMS' ? (
-          <div className="flex flex-wrap gap-4 content-start" data-testid="codex-items">
+          <div className="cx-items" data-testid="codex-items">
             {items.map((it) => dItems.has(it.name)
-              ? <div key={it.id} data-discovered="true" className="flex flex-col items-center gap-1"><ItemSlot item={it} size="4.4rem" iconSize={46} tooltip="buy" compare={false} />{it.summonOnly && <span className="rpg-label !text-[.5rem]" style={{ color: '#c58bff' }}>Summon only</span>}</div>
-              : <div key={it.id} data-discovered="false" className="flex flex-col items-center gap-1"><Mystery><ItemSlot item={it} size="4.4rem" iconSize={46} tooltip="none" compare={false} /></Mystery><span className="rpg-label !text-[.5rem]">???</span></div>)}
+              ? <div key={it.id} data-discovered="true" className=""><ItemSlot item={it} size="4.4rem" iconSize={46} tooltip="buy" compare={false} />{it.summonOnly && <span style={{ color: 'var(--c-epic)' }}>Summon only</span>}</div>
+              : <div key={it.id} data-discovered="false" className=""><Mystery><ItemSlot item={it} size="4.4rem" iconSize={46} tooltip="none" compare={false} /></Mystery><span>???</span></div>)}
           </div>
         ) : tab === 'MONSTERS' ? (
-          <div className="grid grid-cols-2 gap-2" data-testid="codex-monsters">
+          <div className="cx-grid" data-testid="codex-monsters">
             {CODEX_MONSTERS.filter((m) => !m.secret || dMon.has(m.key)).map((m) => {
               const ok = dMon.has(m.key);
               return (
-                <div key={m.key} className="rpg-frame flex items-center gap-2 p-2" data-discovered={ok}>
-                  <div className="rpg-slot" style={{ ['--slot' as any]: '3.6rem', ['--rc' as any]: m.tier === 'BOSS' ? '#ef4444' : m.tier === 'MINI-BOSS' ? '#c58bff' : m.tier === 'ELITE' ? '#fbbf24' : '#7a6a4a' }}>
+                <div key={m.key} className="row" data-discovered={ok}>
+                  <div className="rpg-slot" style={{ ['--slot' as any]: '3.6rem' }} data-rarity={m.tier === 'BOSS' ? 'MYTHIC' : m.tier === 'MINI-BOSS' ? 'EPIC' : m.tier === 'ELITE' ? 'LEGENDARY' : 'COMMON'}>
                     <span className="slot-icon">{ok ? <MonsterArt m={m} /> : <Mystery><MonsterArt m={m} /></Mystery>}</span>
                   </div>
                   {ok ? (
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm leading-tight text-[var(--gold-light)]">{m.name}</div>
-                      <div className="rpg-label !text-[.5rem]">{m.tier}{m.title ? ` · ${m.title}` : ''}</div>
-                      <div className="text-[.6rem] leading-tight" style={{ color: '#e9b949' }}>{m.region}</div>
-                      <div className="text-[.62rem] text-[var(--text-dim)] leading-tight">{m.trick}</div>
+                    <div className="row-main">
+                      <div className="row-name">{m.name}</div>
+                      <div className="row-sub">{m.tier}{m.title ? ` · ${m.title}` : ''}</div>
+                      <div className="row-sub" style={{ color: 'var(--gold-light)' }}>{m.region}</div>
+                      <div className="row-sub">{m.trick}</div>
                     </div>
-                  ) : <div className="font-bold text-sm text-[var(--text-dim)]">???</div>}
+                  ) : <div className="row-name soft">???</div>}
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3" data-testid="codex-skills">
+          <div className="cx-grid" data-testid="codex-skills">
             {Object.entries(SKILLS_INFO).map(([k, info]: [string, any]) => {
               const ok = dSkills.has(k);
               const slot = (
-                <div className="rpg-slot hoverable" style={{ ['--slot' as any]: '3rem', ['--rc' as any]: info.classType ? HERO_COLOR[info.classType as keyof typeof HERO_COLOR] : '#e9b949' }}><span className="slot-icon"><SkillIcon id={k} size={24} /></span></div>
+                <div className="rpg-slot" style={{ ['--slot' as any]: '3rem', background: `color-mix(in srgb, ${info.classType ? HERO_COLOR[info.classType as keyof typeof HERO_COLOR] : '#e9b949'} 55%, transparent)` }}><span className="slot-icon"><SkillIcon id={k} size={24} /></span></div>
               );
               return (
-                <div key={k} data-discovered={ok} className="rpg-frame flex items-center gap-3 p-2" {...(ok ? tip(<SimpleTip title={info.name} sub={`${info.classType ?? 'Universal'} · ${info.type === 'ACTIVE' ? 'Active' : 'Passive'}`} body={info.description} />) : {})}>
+                <div key={k} data-discovered={ok} className="row" {...(ok ? tip(<SimpleTip title={info.name} sub={`${info.classType ?? 'Universal'} · ${info.type === 'ACTIVE' ? 'Active' : 'Passive'}`} body={info.description} />) : {})}>
                   {ok ? slot : <Mystery>{slot}</Mystery>}
                   {ok ? (
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm text-[var(--gold-light)] leading-tight">{info.name}</div>
-                      <div className="rpg-label !text-[.55rem]">{info.classType ?? 'Universal'} · {info.type}</div>
+                    <div className="row-main">
+                      <div className="row-name">{info.name}</div>
+                      <div className="row-sub">{info.classType ?? 'Universal'} · {info.type}</div>
                     </div>
-                  ) : <div className="font-bold text-sm text-[var(--text-dim)]">???</div>}
+                  ) : <div className="row-name soft">???</div>}
                 </div>
               );
             })}
           </div>
         )}
+      </div>
       </div>
     </Modal>
   );
