@@ -26,6 +26,8 @@ import type { QualityCfg } from './quality';
 import { QtBatch } from './qtNature';
 import { QT_PREFIX } from '../engine/qtData';
 import type { Place } from './natureKit';
+import { KB, kkBrazier, useKK, type KK } from './kkProps';
+import { useKitColumnGeo } from './HallsMarble';
 
 // ------------------------------------------------------------- textures ----
 const texCache: Record<string, CanvasTexture> = {};
@@ -89,6 +91,7 @@ const glowM = (r: number, g: number, b: number, o = 0.9) => new MeshBasicMateria
 
 // ------------------------------------------------------------- duel ring ---
 function DuelArena({ R, q }: { R: number; q: QualityCfg }) {
+  const kit = useKK();
   const res = useMemo(() => {
     const fg = new CircleGeometry(R + 3.5, 72); fg.rotateX(-Math.PI / 2);
     const floor = new Mesh(fg, new MeshStandardMaterial({ map: flagTex('duel', [72, 64, 78], '#17131c', '#ff2a3a'), roughness: 0.92 }));
@@ -100,13 +103,15 @@ function DuelArena({ R, q }: { R: number; q: QualityCfg }) {
     for (let k = 0; k < 3; k++) { const a = (k / 3) * TAU; b.box(0.1, 0.9, 0.1, [Math.cos(a) * 0.45, 0.3, Math.sin(a) * 0.45], '#2a2430', [Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]); }
     const f = new GB([1, 1]); f.cone(0.5, 1.3, 7, [0, 2.4, 0], '#ff7a2a'); f.cone(0.28, 0.9, 6, [0, 2.3, 0], '#ffe08a');
     const n = DUEL_BRAZIERS;
-    const bodies = new InstancedMesh(b.build(), litMat({ roughness: 0.8 }), n), flames = new InstancedMesh(f.build(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.8, 1.2, 1.0) }), n);
+    let bowl = b.build();
+    if (kit) { const k = kkBrazier(kit, { tint: '#b0a0c0' }); bowl.dispose(); k.glow.dispose(); bowl = k.body; }
+    const bodies = new InstancedMesh(bowl, litMat({ roughness: 0.8 }), n), flames = new InstancedMesh(f.build(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.8, 1.2, 1.0) }), n);
     bodies.castShadow = true;
     const pos: [number, number][] = [];
     for (let i = 0; i < n; i++) { const a = (i / n) * TAU + Math.PI / n; const x = Math.cos(a) * (R - 1.4), z = Math.sin(a) * (R - 1.4); pos.push([x, z]); setInst(bodies, i, x, 0, z, a); }
     bodies.instanceMatrix.needsUpdate = true;
     return { floor, rune, bodies, flames, pos };
-  }, [R]);
+  }, [R, kit]);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
     (res.rune.material as MeshBasicMaterial).opacity = 0.35 + Math.sin(t * 2.2) * 0.15;
@@ -130,11 +135,12 @@ function DuelArena({ R, q }: { R: number; q: QualityCfg }) {
 
 // ------------------------------------------------------------- courtyard ---
 const gp: [number, number] = [0, 0];
-function castleGeo() {
-  const b = new GB([0.7, 1.08]), g = new GB([1, 1]);
+function castleGeo(kit: KK | null) {
+  const b = new KB([0.7, 1.08]), g = new GB([1, 1]);
   const stone = '#4a4260', trim = '#6e6288', roof = '#241c34';
   const z0 = CASTLE_DOOR[1] - 3.2;   // wall face
-  b.box(28, 9, 3, [0, 4.5, z0 - 1.5], stone);                                   // curtain wall
+  if (kit) for (let i = 0; i < 4; i++) b.kit(kit, i % 2 ? 'wall_archedwindow_open' : 'wall', [-10.5 + i * 7, 0, z0 - 1.5], [0, 0, 0], [1.75, 2.25, 2.8], { tint: '#9a86d0' });
+  else b.box(28, 9, 3, [0, 4.5, z0 - 1.5], stone);                                   // curtain wall
   for (let x = -13.5; x <= 13.5; x += 2.25) b.box(1.2, 1.1, 3.2, [x, 9.5, z0 - 1.5], trim);   // crenellations
   for (const sx of [-1, 1]) {                                                    // flanking towers
     b.cyl(3.1, 3.4, 15, 10, [sx * 14.5, 7.5, z0 - 2], stone); b.cyl(3.5, 3.5, 1, 10, [sx * 14.5, 15.3, z0 - 2], trim);
@@ -146,7 +152,8 @@ function castleGeo() {
   for (const sx of [-1, 1]) { b.cyl(1.4, 1.6, 22, 8, [sx * 5.8, 11, z0 - 4.2], stone); b.cone(1.8, 5, 8, [sx * 5.8, 24.5, z0 - 4.2], roof); }
   g.box(1, 2.2, 0.2, [-2.5, 13, z0 - 3.4], '#ff3a4a'); g.box(1, 2.2, 0.2, [2.5, 13, z0 - 3.4], '#ff3a4a'); g.sph(1.1, [0, 15.5, z0 - 3.4], '#c060ff', [1, 1, 0.3], 10);
   // gatehouse arch + door
-  b.box(9, 8, 2.4, [0, 4, z0 + 0.6], trim);
+  if (kit) b.kit(kit, 'arch', [0, 0, z0 + 0.9], [0, 0, 0], [2.1, 1.75, 2.6], { tint: '#a492d8' }).box(6.4, 7, 0.6, [0, 3.5, z0 + 0.4], stone);
+  else b.box(9, 8, 2.4, [0, 4, z0 + 0.6], trim);
   b.box(5.2, 6.2, 0.6, [0, 3.1, z0 + 1.6], '#140f1a');
   for (let i = 0; i < 5; i++) b.box(0.25, 6.0, 0.3, [-2 + i, 3.0, z0 + 1.95], '#3a2a1c');   // door planks / bars
   b.box(5.6, 0.5, 0.5, [0, 6.3, z0 + 1.9], '#5a4a6a');
@@ -154,14 +161,18 @@ function castleGeo() {
   b.box(8, 0.3, 2.2, [0, 0.15, z0 + 2.6], '#3c3446'); b.box(6.4, 0.3, 1.2, [0, 0.45, z0 + 2.2], '#443a50');
   return { body: b.build(), glow: g.build(), z0 };
 }
-function gateGeo() {
-  const b = new GB([0.72, 1.12]), g = new GB([1, 1]);
+function gateGeo(kit: KK | null) {
+  const b = new KB([0.72, 1.12]), g = new GB([1, 1]);
+  if (kit) b.kit(kit, 'arch', [0, 0.1, 0], [0, 0, 0], [1.42, 1.35, 1.8], { tint: '#c4b8e4' });
   for (const sx of [-1, 1]) {
-    b.box(1.1, 5.4, 1.1, [sx * 2.3, 2.7, 0], '#8a82a0'); b.box(1.5, 0.5, 1.5, [sx * 2.3, 0.25, 0], '#6a6280'); b.box(1.35, 0.4, 1.35, [sx * 2.3, 5.45, 0], '#9a92b0');
-    b.cone(0.55, 1.1, 4, [sx * 2.3, 6.2, 0], '#6a6280', [0, Math.PI / 4, 0]);
-    g.box(0.18, 3.8, 0.12, [sx * 1.72, 2.8, 0.2], '#ffffff'); g.box(0.18, 3.8, 0.12, [sx * 1.72, 2.8, -0.2], '#ffffff');   // rune strips on the inner faces
+    if (!kit) {
+      b.box(1.1, 5.4, 1.1, [sx * 2.3, 2.7, 0], '#8a82a0'); b.box(1.5, 0.5, 1.5, [sx * 2.3, 0.25, 0], '#6a6280'); b.box(1.35, 0.4, 1.35, [sx * 2.3, 5.45, 0], '#9a92b0');
+      b.cone(0.55, 1.1, 4, [sx * 2.3, 6.2, 0], '#6a6280', [0, Math.PI / 4, 0]);
+    }
+    const rx = kit ? 2.08 : 1.72;
+    g.box(0.18, 3.8, 0.12, [sx * rx, 2.8, 0.2], '#ffffff'); g.box(0.18, 3.8, 0.12, [sx * rx, 2.8, -0.2], '#ffffff');   // rune strips on the inner faces
   }
-  b.box(6.2, 1.0, 1.3, [0, 5.9, 0], '#7a7290'); b.box(1.3, 1.5, 1.5, [0, 6.2, 0], '#9a92b0');
+  if (!kit) { b.box(6.2, 1.0, 1.3, [0, 5.9, 0], '#7a7290'); b.box(1.3, 1.5, 1.5, [0, 6.2, 0], '#9a92b0'); }
   b.box(5.2, 0.2, 2.8, [0, 0.1, 0], '#5a5270');
   g.octa(0.5, [0, 7.6, 0], '#ffffff', [1, 1.5, 1]);   // the key crystal over the arch
   return { body: b.build(), glow: g.build() };
@@ -275,12 +286,13 @@ function HubOpenCue({ doorZ }: { doorZ: number }) {
 }
 
 function GatekeeperHub({ R, q }: { R: number; q: QualityCfg }) {
+  const kit = useKK();
   const res = useMemo(() => {
     const fg = new CircleGeometry(R + 5, 80); fg.rotateX(-Math.PI / 2);
     const floor = new Mesh(fg, new MeshStandardMaterial({ map: flagTex('hub', [70, 64, 84], '#151219', '#9b5cff'), roughness: 0.95 }));
     floor.position.y = 0.012; floor.receiveShadow = true;
     const lit = litMat({ roughness: 0.85 }), glow = new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.6, 1.6, 1.6) });
-    const c = castleGeo(), k = keeperGeo(), gate = gateGeo();
+    const c = castleGeo(kit), k = keeperGeo(), gate = gateGeo(kit);
     const castle = new Mesh(c.body, lit); castle.castShadow = true; castle.receiveShadow = true;
     const castleGlow = new Mesh(c.glow, glow);
     const keeper = new Mesh(k.body, lit); keeper.castShadow = true;
@@ -308,8 +320,9 @@ function GatekeeperHub({ R, q }: { R: number; q: QualityCfg }) {
     const door = new Mesh(new PlaneGeometry(4.8, 5.8), glowM(1.2, 0.5, 2.2, 0)); door.position.set(0, 3.1, c.z0 + 1.95); door.renderOrder = 4;
     const aura = new Mesh(new RingGeometry(2.1, 2.9, 40).rotateX(-Math.PI / 2), glowM(0.5, 1.4, 1.8, 0.35)); aura.position.set(KEEPER_POS[0], 0.05, KEEPER_POS[1]);
     return { floor, castle, castleGlow, keeper, keeperGlow, gates, gateGlow, portals, portalMats, grounds, groundMats, sockets, sockMats, door, aura, z0: c.z0 };
-  }, [R]);
+  }, [R, kit]);
   const lastKey = useRef(-1);
+  useMemo(() => { lastKey.current = -1; }, [res]);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
     for (let i = 0; i < 5; i++) {
@@ -365,6 +378,8 @@ function GatekeeperHub({ R, q }: { R: number; q: QualityCfg }) {
 // ------------------------------------------------------------- fountain ----
 const PETALS = 70;
 function FountainPlaza({ q }: { q: QualityCfg }) {
+  const col = useKitColumnGeo();
+  const keepBeds = useRef<Map<string, Place[]> | null>(null);   // (the flower beds never change: a new Map would rebuild their batch)
   const res = useMemo(() => {
     const cz = -shape.baseR * 0.1;
     // marble paving: the island inside the moat + a wide ring on the outer bank (the moat itself is carved water: no floor over it)
@@ -375,7 +390,12 @@ function FountainPlaza({ q }: { q: QualityCfg }) {
     // columns + flower planters between them
     for (let i = 0; i < PLAZA_COLS; i++) {
       const a = (i / PLAZA_COLS) * TAU + Math.PI / PLAZA_COLS, x = Math.cos(a) * PLAZA_COL_R, z = cz + Math.sin(a) * PLAZA_COL_R;
-      b.box(1.3, 0.4, 1.3, [x, 0.2, z], '#e4ddd0'); b.cyl(0.42, 0.48, 4.6, 12, [x, 2.7, z], '#f2ede4'); b.box(1.2, 0.35, 1.2, [x, 5.15, z], '#e4ddd0'); b.cyl(0.7, 0.45, 0.3, 10, [x, 4.85, z], '#ece6da');
+      if (col) {   // the castle-kit column the run rooms use, at the old column's height
+        const g = col[i % 2];
+        if (!g.boundingBox) g.computeBoundingBox();
+        const bb = g.boundingBox!, sy = 5.3 / (bb.max.y - bb.min.y), sw = 0.65 / Math.max(bb.max.x, bb.max.z);
+        b.addColored(g, [x, -bb.min.y * sy, z], [0, -a, 0], [sw, sy, sw]);
+      } else { b.box(1.3, 0.4, 1.3, [x, 0.2, z], '#e4ddd0'); b.cyl(0.42, 0.48, 4.6, 12, [x, 2.7, z], '#f2ede4'); b.box(1.2, 0.35, 1.2, [x, 5.15, z], '#e4ddd0'); b.cyl(0.7, 0.45, 0.3, 10, [x, 4.85, z], '#ece6da'); }
       const a2 = a + Math.PI / PLAZA_COLS, px = Math.cos(a2) * (PLAZA_COL_R + 0.4), pz = cz + Math.sin(a2) * (PLAZA_COL_R + 0.4);
       b.box(1.8, 0.5, 0.8, [px, 0.25, pz], '#d8d0c2', [0, -a2, 0]);
       // (owner 2026-10-31) real Quaternius flowers + grass tufts in the planters (no ball flowers)
@@ -394,8 +414,8 @@ function FountainPlaza({ q }: { q: QualityCfg }) {
     const seeds = new Float32Array(PETALS * 4);
     const r = mulberry32(0x9e11);
     for (let i = 0; i < PETALS; i++) { seeds[i * 4] = r() * TAU; seeds[i * 4 + 1] = 2 + r() * 9; seeds[i * 4 + 2] = r() * 10; seeds[i * 4 + 3] = 0.15 + r() * 0.25; }
-    return { floor, body, water, beam, petals, seeds, cz, beds };
-  }, []);
+    return { floor, body, water, beam, petals, seeds, cz, beds: (keepBeds.current ??= beds) };
+  }, [col]);
   const o = useMemo(() => new Object3D(), []);
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime, s = res.seeds, used = world.room.station.used;

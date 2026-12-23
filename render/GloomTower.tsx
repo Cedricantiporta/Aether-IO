@@ -12,6 +12,7 @@ import { townFx, gloomFx } from './biomeLook';
 import { GB, litMat, mulberry32, setInst, TAU } from './util';
 import { groundAt } from './natureLayout';
 import { Inst } from './Inst';
+import { KB, useKK, type KK } from './kkProps';
 import type { QualityCfg } from './quality';
 
 const STONE = '#aaa5bc', STONE2 = '#c6c1d4', MOSS = '#6f9460', SOIL = '#5d4b52', WOOD = '#8a6c58', WOOD2 = '#6d5446', BONE = '#f0e6cf', DARK = '#2c2535';
@@ -72,6 +73,39 @@ function crowGeo(): BufferGeometry {
   return b.build();
 }
 let radialTex: CanvasTexture | null = null;
+// ---- the KayKit graveyard versions of the same kinds (same footprint; used once kk_props.glb is loaded)
+const G_STONE = { tint: '#e4dcf4' };
+function kitGrave(k: KK, v: number): BufferGeometry {
+  const b = new KB([0.92, 1.06]);
+  if (v === 0) b.kit(k, 'grave_A', [0, 0, -0.05], [0, 0, 0], 0.66, G_STONE);
+  else if (v === 1) b.kit(k, 'gravemarker_A', [0, 0, 0], [0, 0, 0], 1.2);
+  else if (v === 2) b.kit(k, 'grave_B', [0, 0, -0.05], [0, 0, 0], 0.62, G_STONE);
+  else if (v === 3) { b.kit(k, 'gravestone', [0, -0.12, 0], [0.12, 0, 0.3], 0.78, G_STONE); b.sph(0.2, [-0.2, 0.55, 0.15], MOSS, [1.4, 0.35, 1], 5); }
+  else b.kit(k, 'grave_pillar', [0, 0, 0], [0, 0, 0], [0.8, 0.52, 0.8], G_STONE);
+  if (v !== 0 && v !== 2) b.sph(0.5, [0, 0.06, 0.85], SOIL, [1, 0.3, 1.4], 7);
+  return b.build();
+}
+function kitPillar(k: KK, v: number): BufferGeometry {
+  const b = new KB([0.9, 1.08]);
+  if (v === 0) b.kit(k, 'fence_pillar', [0, 0, 0], [0, 0, 0], [2.4, 1.8, 2.4], G_STONE);
+  else if (v === 1) b.kit(k, 'fence_pillar_broken', [0, 0, 0], [0, 0, 0], [2.4, 1.3, 2.4], G_STONE);
+  else b.kit(k, 'grave_pillar', [2.1, 0.5, 0], [0, 0, Math.PI / 2], [1.05, 0.9, 1.05], G_STONE).kit(k, 'fence_pillar_broken', [-2.0, 0, 0.3], [0, 0.4, 0], [1.6, 0.6, 1.6], G_STONE);
+  b.sph(0.4, v === 2 ? [0.4, 0.95, 0] : [0.35, 0.3, 0.55], MOSS, [1.3, 0.45, 1], 6);
+  return b.build();
+}
+const kitFence = (k: KK, v: number): BufferGeometry => new KB([0.9, 1.08]).kit(k, v === 0 ? 'fence' : 'fence_broken', [0, 0, 0], [0, 0, 0], [0.54, 0.56, 0.7], G_STONE).build();
+function kitCart(k: KK): BufferGeometry {
+  const b = new KB([0.9, 1.08]);
+  b.kit(k, 'wheelbarrow', [0.2, 0, 0], [0, -Math.PI / 2, 0.06], 5.4, { tint: '#d0c0d0' }).kit(k, 'box_small', [-0.3, 0.75, 0], [0, 0.4, 0.1], 0.55, { tint: '#d0c0d0' });
+  b.sph(0.35, [-0.9, 0.12, 0.9], MOSS, [1.6, 0.35, 1.1], 5);
+  return b.build();
+}
+function kitBoneHeap(k: KK, v: number): BufferGeometry {
+  const b = new KB([0.92, 1.05]);
+  if (v === 0) b.kit(k, 'bone_C', [0, 0.09, 0], [0, 0.3, 0], 0.65).kit(k, 'bone_A', [0.15, 0.08, 0.3], [0, 1.7, 0], 0.65).kit(k, 'ribcage', [0.45, 0.15, -0.2], [0, 0.5, 0.2], 0.5).kit(k, 'skull', [-0.55, 0, 0.2], [0, 0.6, 0], 0.42);
+  else b.kit(k, 'skull', [0, 0, 0], [0, 0.3, 0], 0.46).kit(k, 'skull', [0.45, 0, 0.1], [0, -0.5, 0.1], 0.42).kit(k, 'skull', [0.12, 0, 0.45], [0, 1.2, 0], 0.43).kit(k, 'skull', [0.2, 0.32, 0.18], [0.1, 0.4, -0.15], 0.38).kit(k, 'bone_A', [-0.45, 0.08, 0.35], [0, 0.9, 0], 0.75);
+  return b.build();
+}
 function radial(): CanvasTexture {
   if (radialTex) return radialTex;
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!;
@@ -95,11 +129,12 @@ const near = (): boolean => { const p = world.player.pos; return (p.x - T0.x) **
 
 export function GloomTower({ q }: { q: QualityCfg }) {
   const stone = useMemo(() => litMat({ roughness: 0.92 }), []);
-  const graves = useMemo(() => [0, 1, 2, 3, 4].map((k) => ({ k, geo: graveGeo(k), items: GLOOM.graves.filter((g) => g.k === k) })), []);
-  const pillars = useMemo(() => [0, 1, 2].map((k) => ({ k, geo: pillarGeo(k), items: GLOOM.pillars.filter((g) => g.k === k) })), []);
-  const fences = useMemo(() => [0, 1].map((k) => ({ k, geo: fenceGeo(k), items: GLOOM.fences.filter((g) => g.k === k) })), []);
-  const bones = useMemo(() => [0, 1].map((k) => ({ k, geo: bonesGeo(k), items: GLOOM.bones.filter((g) => g.k === k) })), []);
-  const cart = useMemo(() => cartGeo(), []);
+  const kk = useKK();
+  const graves = useMemo(() => [0, 1, 2, 3, 4].map((k) => ({ k, geo: kk ? kitGrave(kk, k) : graveGeo(k), items: GLOOM.graves.filter((g) => g.k === k) })), [kk]);
+  const pillars = useMemo(() => [0, 1, 2].map((k) => ({ k, geo: kk ? kitPillar(kk, k) : pillarGeo(k), items: GLOOM.pillars.filter((g) => g.k === k) })), [kk]);
+  const fences = useMemo(() => [0, 1].map((k) => ({ k, geo: kk ? kitFence(kk, k) : fenceGeo(k), items: GLOOM.fences.filter((g) => g.k === k) })), [kk]);
+  const bones = useMemo(() => [0, 1].map((k) => ({ k, geo: kk ? kitBoneHeap(kk, k) : bonesGeo(k), items: GLOOM.bones.filter((g) => g.k === k) })), [kk]);
+  const cart = useMemo(() => (kk ? kitCart(kk) : cartGeo()), [kk]);
   useEffect(() => () => { for (const l of [graves, pillars, fences, bones]) for (const e of l) e.geo.dispose(); cart.dispose(); stone.dispose(); }, [graves, pillars, fences, bones, cart, stone]);
   return (
     <>

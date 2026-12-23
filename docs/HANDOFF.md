@@ -914,6 +914,15 @@ The tower stands at the end of a ~190 m path in a gloomy, cute-spooky patch of f
 - On resolve `zones.expire` leaves a 0.12 s visual-only white-red flash (`Zone.flash`, a ghost copy) and the zone is gone; it never disappears earlier than the hit. Not mirrored to the co-op guest yet.
 - AIM LOCK + TURN RATE (enemies.ts facing step): boss / mini / elite in WINDUP / ATTACK replace a plain 'face the hero' request with the yaw they had when the windup began (skills that request their own yaw, e.g. dashes along `e.dir`, the Colossus flamethrower sweep `S.rayA`, keep it). `turnCap(e)` caps yaw speed (rad/s): big bosses (radius >= 4: Gorath, Elderroot, Mire Hydra, Glacius, Ignar, Void Herald) 1.0 (was an uncapped rate-12 smoothing), Colossus-size 2.5-4 -> 1.4, Lich 2.0, human / dark champions 3.0, minis 2.5, elites 5, boss adds and normal monsters unchanged. Known: `bossSpecials` (Ignar illusions / teleports) still assigns `e.facing` directly.
 
+### KayKit structures + props (`render/kkProps.tsx`)
+`public/models/kk_props.glb` (~240 KB, no texture: the pack palette is baked into vertex colours; rebuild with `art/tools/build_kk_props.mjs`, add new pieces in its list).
+`useKK()` is null until loaded, and every user keeps its code-built geometry as the fallback. Compose with `new KB().kit(kit, piece, pos, rot, scale, { tint, metal, wood, shade })`
+(merges with `GB` primitives into the SAME mesh, so no extra draw calls). Keep footprint / height / hinge of what you replace.
+Real pieces now: run chests + town chests + camp storage (hinged lids), crate / barrel / powder barrel / chest / grave / cart props, merchant goods, shrine stones, exit arches,
+castle + low walls, braziers, desert bones, archer tower (deck stays at 3.15), duel braziers, gate arches + Dark Castle front, totem pillar, spike tiles, the tower graveyard, mine-camp crates / barrels.
+Deliberately still code-built: pots, hay, crystals / ore / herbs, fountains, portal dais, merchant awning, cage, trap turrets, the Dark Hall (kit walls + square pillars read darker and blockier),
+the town castle exterior (owner-tuned; hex-pack pieces would be toy-scale there).
+
 ### QA (headless)
 - Tailwind CDN is blocked in the container: route it to the npm package `tailwindcss-cdn@3.4.10` (`3.4.3/tailwindcss.js`).
 - Pattern: launch Chromium from `/opt/pw-browsers` (never `playwright install`) with `--use-angle=swiftshader`, `npx vite
