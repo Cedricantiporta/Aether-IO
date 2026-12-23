@@ -185,6 +185,12 @@ button.rw-pill, .rw-pill { display: inline-flex; align-items: center; justify-co
   .rw-slot { flex: 0 0 calc(33.333% - 4px); max-width: none; min-width: 0; }
 }
 @media (max-height: 560px) { .rw-root { gap: 6px; } .rw-desc { line-height: 1.2; } }
+@media (max-height: 560px) and (min-aspect-ratio: 3/2) { /* phone on its side: text beside the card, so card, text and Upgrade all fit */
+  .rw-slot { max-width: 20rem; min-width: 0; }
+  button.rw-card { flex-direction: row; justify-content: center; text-align: left; }
+  .rw-card .tc { flex: none; width: min(48%, calc((100dvh - 9.5rem - var(--sat) - var(--sab)) / 2)); }
+  .rw-card .rw-body { flex: 1 1 0; min-width: 0; align-items: flex-start; }
+}
 
 /* ---- Captain Rhea's decks ---- */
 .shipdeck-panel { width: min(62rem, 96vw); max-height: 94vh; overflow-y: auto; touch-action: pan-y; padding: 1.1rem 1.2rem; text-align: center; }

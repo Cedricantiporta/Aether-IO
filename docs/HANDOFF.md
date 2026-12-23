@@ -482,7 +482,7 @@ effect pools; the town's nature kit (trees, forest, fences, buildings ... ) is O
 ### 3.9 UI: tinted glass (owner-approved)
 **Frosted glass (owner: 'add blur')**: `:root[data-blur='1']` (end of `ui/styles/shell.css`) blurs the game behind windows and small panels and uses a thinner tint; `ui/hud/PlaceWatch.tsx` sets it to 0 on touch devices, Low graphics and battery saver. Never blur bars, skill slots or anything animated.
 **Look:** soft see-through panels tinted by the place the hero is in, white text with a soft shadow, no line borders, frames,
-hairlines or underlines, no `backdrop-filter` on big layers (windows use opacity ~.87). Fonts are self-hosted (offline APK):
+hairlines or underlines. Without blur (phones, Low graphics) windows use opacity ~.87. Fonts are self-hosted (offline APK):
 **Fredoka** for titles, numbers, buttons; **Nunito** for text (`ui/styles/fonts/`, OFL). Cinzel is only for the 3D town
 labels (`render/label.ts`). Smallest text is `--fs-s` (~13 px at 1280x720, larger on phones). Rarity stays colour-coded on slots.
 
