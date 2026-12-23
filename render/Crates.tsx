@@ -1,6 +1,6 @@
 // Destructible props: crate, barrel, chest, pot, hay, crystal, explosive barrel, grave, cart (instanced per kind).
 import { inView } from './view';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { questWantsItem } from '../engine/systems/npcQuestLogic';
 import { questIconMat } from './Npcs';
@@ -15,6 +15,7 @@ import { GB, TAU, commitInst, liveRange, patchFlashRim, setInst } from './util';
 import { pushHalo, CELL } from './fx';
 import { GameStatus } from '../types';
 import { useGameStore } from '../store';
+import { KB, useKK, type KK } from './kkProps';
 
 const MAXC = 96;
 const _tc = new Color();
@@ -143,6 +144,42 @@ function cart() {
   g.cyl(0.12, 0.12, 0.03, 8, [0.6, 1.0, 0.35], '#ffd23a', [0.4, 0, 0.2]); g.cyl(0.1, 0.1, 0.03, 8, [-0.7, 0.95, 0.25], '#ffd23a', [0.2, 0, 0.5]); g.cyl(0.1, 0.1, 0.03, 8, [1.4, 0.04, 0.5], '#ffd23a', [0, 0, 0]);
   return { body: b.build(), glow: g.build() };
 }
+// ---- the same kinds built from the KayKit pieces (same footprint + height), swapped in once kk_props.glb is loaded
+type Built = { body: BufferGeometry; glow: BufferGeometry | null };
+const GOLD_TRIM = '#e8b84a';
+const KIT_BUILD: Partial<Record<CrateKind, (k: KK) => Built>> = {
+  CRATE: (k) => ({ body: new KB().kit(k, 'box_large', [0, 0, 0], [0, 0, 0], 0.8, { wood: '#c08a50' }).build(), glow: null }),
+  BARREL: (k) => ({ body: new KB().kit(k, 'barrel_large', [0, 0, 0], [0, 0, 0], [0.66, 0.6, 0.66], { wood: '#a87038', metal: '#6a6a74' }).build(), glow: null }),
+  CHEST: (k) => {
+    const o = { metal: GOLD_TRIM, wood: '#9a5c30' };
+    const b = new KB().kit(k, 'chest', [0, 0, 0], [0, 0, 0], [0.76, 0.8, 0.66], o).kit(k, 'chest_lid', [0, 0.4, -0.37], [0, 0, 0], [0.76, 0.8, 0.66], o);
+    return { body: b.build(), glow: new GB([1, 1]).sph(0.07, [0, 0.42, 0.52], '#fff0a0', 1, 5).build() };
+  },
+  EXPLOSIVE_BARREL: (k) => {
+    const b = new KB().kit(k, 'barrel_large', [0, 0, 0], [0, 0, 0], [0.66, 0.58, 0.66], { wood: '#cc3520', metal: '#3a3a44' });
+    b.cyl(0.6, 0.6, 0.22, 12, [0, 0.58, 0], '#f0c020');
+    b.sph(0.17, [0, 0.6, 0.6], '#f2f2f0', [1, 1.1, 0.5], 8); b.box(0.16, 0.08, 0.1, [0, 0.44, 0.61], '#f2f2f0');
+    for (const s of [-1, 1]) b.sph(0.045, [s * 0.065, 0.62, 0.66], '#101010', 1, 5);
+    b.cyl(0.02, 0.02, 0.35, 4, [0.15, 1.35, 0], '#d8c8a0', [0, 0, 0.4]);
+    return { body: b.build(), glow: new GB([1, 1]).sph(0.09, [0.25, 1.52, 0], '#ffd060', 1, 6).build() };
+  },
+  GRAVE: (k) => {
+    const b = new KB([0.72, 1.1]);
+    b.sph(0.8, [0, 0.12, 0.2], '#5a4430', [1.2, 0.35, 1.5], 8);
+    b.kit(k, 'gravestone', [0, 0.05, -0.15], [0, 0, 0], 0.82, { tint: '#e8e4ee' }).kit(k, 'gravemarker_A', [0.55, 0.05, 0.65], [0, 0.3, 0.1], 0.6);
+    b.sph(0.25, [-0.55, 0.2, 0.3], '#3f7a30', [1.3, 0.4, 1], 5);
+    return { body: b.build(), glow: null };
+  },
+  CART: (k) => {
+    const b = new KB([0.8, 1.08]);
+    b.kit(k, 'wheelbarrow', [0.2, 0, 0], [0, -Math.PI / 2, 0], 5.6, { wood: '#a87038' });
+    b.kit(k, 'box_small', [-0.35, 0.75, 0.05], [0, 0.3, 0.05], 0.55, { wood: '#c08a50' }).kit(k, 'barrel_small', [0.35, 0.72, -0.1], [0.1, 0, -0.1], 0.55, { wood: '#b07a3c' });
+    const g = new GB([1, 1]);
+    g.cyl(0.12, 0.12, 0.03, 8, [0.2, 1.15, 0.4], '#ffd23a', [0.4, 0, 0.2]); g.cyl(0.1, 0.1, 0.03, 8, [-0.7, 0.04, 0.85], '#ffd23a'); g.cyl(0.1, 0.1, 0.03, 8, [1.4, 0.04, 0.6], '#ffd23a');
+    return { body: b.build(), glow: g.build() };
+  },
+};
+
 const BUILD: Record<CrateKind, () => { body: BufferGeometry; glow: BufferGeometry | null }> = { CRATE: crate, BARREL: barrel, CHEST: chest, POT: pot, HAY: hay, CRYSTAL: () => crystal(), RARE_VEIN: rareVein, EPIC_VEIN: epicVein, LEGEND_VEIN: legendVein, ORE: ore, GOLD_VEIN: goldVein, HERB: herb, MANA_BLOOM: manaBloom, EXPLOSIVE_BARREL: keg, GRAVE: grave, CART: cart };
 
 export function Crates() {
@@ -167,6 +204,18 @@ export function Crates() {
     for (let k = 0; k < 12; k++) { const sp = new Sprite(questIconMat()); sp.scale.set(0.6, 0.6, 1); sp.visible = false; sp.renderOrder = 61; group.add(sp); qIcons.push(sp); }
     return { group, per, crystalM, qIcons };
   }, []);
+  const kit = useKK();
+  useEffect(() => {   // real pieces arrived: swap the geometry under the existing instanced meshes (nothing else changes)
+    if (!kit) return;
+    for (const k of KINDS) {
+      const make = KIT_BUILD[k], P = sys.per[k];
+      if (!make) continue;
+      const m = make(kit);
+      m.body.setAttribute('aFlash', P.flash);
+      P.body.geometry.dispose(); P.body.geometry = m.body;
+      if (P.glow && m.glow) { P.glow.geometry.dispose(); P.glow.geometry = m.glow; }
+    }
+  }, [kit, sys]);
   const counts = useMemo(() => ({} as Record<string, number>), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;

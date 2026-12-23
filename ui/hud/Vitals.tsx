@@ -4,7 +4,7 @@ import { useGameStore } from '../../store';
 import { world } from '../../engine/world';
 import { useRaf } from '../hooks/useRaf';
 import { runCards } from '../../engine/runCards';
-import { heroArt } from '../lib/heroArt';
+import { heroFace } from '../lib/heroArt';
 import { BuffTray } from './BuffTray';
 import { PlayerPlate } from './TopBars';
 
@@ -37,7 +37,7 @@ export const Vitals: React.FC = () => {
   return (
     <div className="vitals pe" data-testid="vital-bars">
       <div className="vt-face" style={{ ['--xp' as any]: f }} data-testid="exp-strip" title={`${hero} · Level ${level} · EXP ${(f * 100).toFixed(1)}%`}>
-        <span className="vt-img" style={{ backgroundImage: `url(${heroArt(hero)})` }} />
+        <span className="vt-img" style={{ backgroundImage: `url(${heroFace(hero)})` }} />
         <motion.b key={level} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="vt-lv">{level}</motion.b>
       </div>
       <div className="vt-col">

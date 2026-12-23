@@ -8,5 +8,10 @@
 
 - Nature models (`nature_qt.glb`: common / pine / twisted / dead trees, bushes, flowers, ferns, grass, clover, mushrooms, pebbles, rocks): **Quaternius** — Stylized Nature MegaKit — https://quaternius.com — CC0 1.0. Converted by `art/blender/quaternius_nature.py`.
 
+- Weapons, shields and bows (`weapons.glb`): **KayKit** – Adventurers + Skeletons packs (Kay Lousberg) and **Quaternius** – Medieval Weapons Pack (https://quaternius.com), all CC0 1.0. Built by `art/tools/weapons_glb.mjs`.
+- Structures and props (`kk_props.glb`: chests, crates, barrels, walls, pillars, torches, banners, rubble, spike tile; graves, fences, arch, bones, shrine; stone tower base, wheelbarrow):
+  **KayKit** Dungeon Remastered, Halloween Bits and Medieval Hexagon Pack by Kay Lousberg, https://github.com/KayKit-Game-Assets, CC0 1.0. Built by `art/tools/build_kk_props.mjs`.
+- Regular monsters (`creatures/monsters_v1.bin`: blobs, orcs, demons, ghosts, dragon, wolf and others, with their animations): **Quaternius** — Ultimate Monsters (and the animated wolf from the animals pack) — https://quaternius.com — CC0 1.0. Converted by `art/tools/bake_monsters.mjs`.
+
 Sourced via the `hearthling` npm package (which credits KayKit and Kenney).
-Everything else (enemies, bosses, projectiles, VFX, buildings, terrain) is procedurally generated in code.
+Everything else not listed here (enemies, bosses, projectiles, VFX, buildings, terrain) is procedurally generated in code.

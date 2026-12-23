@@ -15,6 +15,7 @@ import { useGameStore } from '../store';
 import { GameStatus } from '../types';
 import { labelMaterial } from './label';
 import { getModels } from './enemyModels';
+import { monsterHeadY } from './monsterSkin';
 import { inView } from './view';
 import { CELL, FX, embers } from './fx';
 
@@ -81,7 +82,7 @@ export function StatusFx() {
         if (e.slowT > 0.05 && e.freezeT <= 0) list.push(T_SLW);
         // (owner) no WINDED tag: the dizzy stars below show the free-hit window
         if (list.length === 0) continue;
-        const s = e.scale || 1, head = (models[e.kind]?.headY ?? e.radius * 1.6 + 0.6) * s;
+        const s = e.scale || 1, head = (monsterHeadY(e.kind) ?? models[e.kind]?.headY ?? e.radius * 1.6 + 0.6) * s;
         if (e.winT > 0 && dt > 0 && Math.random() < dt * 14) {   // dizzy stars circling the head + a pant puff
           const a = world.time * 5 + Math.random() * 6.283, rr = (e.radius + 0.25) * 0.8;
           FX.add.emit(e.pos.x + Math.cos(a) * rr, e.pos.y + head + 0.2, e.pos.z + Math.sin(a) * rr, 0, 0.15, 0, 0.5, 0.3, 0.05, 2.4, 2.1, 0.6, 1, CELL.STAR);

@@ -3,6 +3,7 @@
 // the Divine Avatar halo. DarkFx draws the champion's skill shots (darkShots: Gale Arrow, Lightpiercer, Fireballs,
 // Cross Slash, Holy Wave, Bone Spear, sword arcs), the boomerang axes (enemy projectile kind AXE) and the Storm Orbs.
 // The hero's own looks, dyed dark / violet. One model instance at a time (keyed by class). No per-frame allocations.
+import { useWeaponKit } from './weaponKit';
 import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import {
@@ -18,7 +19,7 @@ import { useGameStore } from '../store';
 import { CELL, FX, pushHalo } from './fx';
 import { GB, TAU, angleLerp, clamp, commitInst, damp, litMat, setInst } from './util';
 import { useCharacterInstance, useClips, upperBody, type CharKey } from './characters';
-import { HANDSLOT_QUAT, makeAxe, makeBow, makeStaff, makeSword } from './weapons';
+import { HANDSLOT_QUAT, SHIELD_QUAT, makeAxe, makeBow, makeShield, makeStaff, makeSword } from './weapons';
 import { useWorldCounter } from './hooks';
 
 const CHAR: Record<HeroClass, CharKey> = { ARCHER: 'ARCHER', WIZARD: 'WIZARD', BARBARIAN: 'BARBARIAN', KNIGHT: 'KNIGHT', NECROMANCER: 'ROGUE' };
@@ -64,7 +65,8 @@ function DarkHeroModel({ cls, slot }: { cls: HeroClass; slot: number }) {
   useEffect(() => {
     for (const m of ch.mats as MeshStandardMaterial[]) { if (m.color) m.color.copy(SHADOW); if ('roughness' in m) m.roughness = 0.55; }
   }, [ch]);
-  // weapon in the right hand, eyes on the head bone (a small shield on the knight's left hand)
+  // weapon in the right hand, eyes on the head bone (a shield on the knight's left hand)
+  const kit = useWeaponKit();
   useEffect(() => {
     const added: { p: { remove: (o: any) => void }; o: Group }[] = [];
     if (ch.handR) {
@@ -75,14 +77,14 @@ function DarkHeroModel({ cls, slot }: { cls: HeroClass; slot: number }) {
       g.add(b, gl); ch.handR.add(g); added.push({ p: ch.handR, o: g });
     }
     if (cls === 'KNIGHT' && ch.handL) {
-      const sb = new GB([0.8, 1.1]); sb.cyl(0.5, 0.5, 0.1, 8, [0, 0, 0], '#2a2236', [Math.PI / 2, 0, 0]); sb.cyl(0.18, 0.18, 0.14, 8, [0, 0, 0.03], '#8a1a2a', [Math.PI / 2, 0, 0]);
-      const g = new Group(); g.add(new Mesh(sb.build(), litMat({ roughness: 0.5, metalness: 0.3 }))); g.position.set(0, 0.1, 0); g.rotation.set(0, Math.PI / 2, 0);
+      const g = new Group(); g.add(new Mesh(makeShield('#ff2a4a', 3).body, litMat({ roughness: 0.5, metalness: 0.3, color: new Color(0.35, 0.3, 0.4) })));
+      g.position.set(0, 0.16, 0.14); g.quaternion.copy(SHIELD_QUAT); g.scale.setScalar(1.15);
       ch.handL.add(g); added.push({ p: ch.handL, o: g });
     }
     const head = ch.root.getObjectByName('head');
     if (head) { head.add(eyes.current); added.push({ p: head, o: eyes.current }); }
     return () => { for (const a of added) a.p.remove(a.o); };
-  }, [ch, cls]);
+  }, [ch, cls, kit]);
   // animation mixer
   useEffect(() => {
     const m = new AnimationMixer(ch.root), s = S.current;
@@ -279,6 +281,7 @@ const TRAIL: Record<number, [number, number, number]> = {
 function DarkFx() {
   const N = 3 * DARK_MAX, NS = 24;
   const axeRef = useRef<InstancedMesh>(null!), glowRef = useRef<InstancedMesh>(null!), orbRef = useRef<InstancedMesh>(null!), rings = useRef<Mesh[]>([]);
+  const kit = useWeaponKit();
   const res = useMemo(() => {
     const w = makeAxe('#ff2a4a', 3);
     const geos = shotGeos();
@@ -298,7 +301,7 @@ function DarkFx() {
       ringGeo: new RingGeometry(7.6, 8, 64).rotateX(-Math.PI / 2),
       ringMat: new MeshBasicMaterial({ color: new Color(0.9, 0.7, 2.2), transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false, toneMapped: false, side: DoubleSide }),
     };
-  }, []);
+  }, [kit]);
   const cnt = useRef<Record<number, number>>({});
   useFrame(({ clock }, dt0) => {
     const t = clock.elapsedTime, dt = useGameStore.getState().status === GameStatus.PAUSED ? 0 : Math.min(dt0, 0.05);

@@ -38,6 +38,7 @@ import { Finale } from './Finale';
 import { GB, commitInst, fbm, litMat, mulberry32, vnoise } from './util';
 import { thinArrowGeo } from './arrowGeo';
 import { useWorldCounter } from './hooks';
+import { KB, useKK, type KK } from './kkProps';
 import { Props } from './Props';
 import { applyPathShader, applyLavaShader, applyIceShader, lavaTime, pathMask, roomTrail, lavaLive, refreshPathMask } from './groundPath';
 import { lava, lavaAt } from '../engine/lavaFloor';
@@ -601,7 +602,7 @@ function TowerFloor({ R }: { R: number }) {
 }
 
 // ---------------------------------------------------------------- stations ---
-function stationGeos() {
+function stationGeos(kit: KK | null) {
   // fountain
   const f = new GB([0.8, 1.08]);
   f.cyl(2.5, 2.7, 0.7, 12, [0, 0.35, 0], '#a9a396'); f.cyl(2.2, 2.2, 0.12, 12, [0, 0.72, 0], '#8f897c');
@@ -619,7 +620,7 @@ function stationGeos() {
   m.prism(5.0, 1.2, 3.0, [0, 3.0, 0.6], '#c0392b', [0, Math.PI / 2, 0]);
   m.prism(5.02, 1.22, 0.7, [0, 3.0, -0.3], '#efe2c4', [0, Math.PI / 2, 0]); m.prism(5.02, 1.22, 0.7, [0, 3.0, 1.5], '#efe2c4', [0, Math.PI / 2, 0]);
   m.box(1.0, 0.8, 0.8, [-1.5, 1.5, 0.7], '#a8733a'); m.box(0.8, 0.5, 0.7, [-0.4, 1.35, 0.7], '#c9a35f'); m.sph(0.35, [0.6, 1.4, 0.7], '#d94a3a', 1, 6); m.sph(0.3, [1.3, 1.38, 0.75], '#e8c04a', 1, 6);
-  m.cyl(0.6, 0.6, 1.2, 8, [-3.0, 0.6, 0.6], wood); m.box(1.1, 0.9, 1.1, [3.0, 0.45, 0.5], '#a8733a');
+  if (!kit) { m.cyl(0.6, 0.6, 1.2, 8, [-3.0, 0.6, 0.6], wood); m.box(1.1, 0.9, 1.1, [3.0, 0.45, 0.5], '#a8733a'); }
   // (the trader behind the counter is a real character: MerchantNpc)
   const ml = new GB([1, 1]);
   ml.sph(0.18, [-2.0, 3.5, 1.6], '#ffd88a', 1, 6); ml.sph(0.18, [2.0, 3.5, 1.6], '#ffd88a', 1, 6);
@@ -646,13 +647,36 @@ function stationGeos() {
   ag.octa(0.5, [0, 3.05, 0], '#a98bff', [0.95, 2.0, 0.95]);
   ag.octa(0.17, [0.78, 2.6, 0.18], '#cdb6ff', [0.8, 1.5, 0.8]); ag.octa(0.15, [-0.72, 2.75, -0.2], '#cdb6ff', [0.8, 1.5, 0.8]);
   for (let k = 0; k < 4; k++) { const ang = Math.PI / 4 + (k * Math.PI) / 2; ag.octa(0.14, [Math.cos(ang) * 1.72, 1.78, Math.sin(ang) * 1.72], '#c4a8ff', [0.9, 1.4, 0.9]); }
+  let stall = m.build(), chest = cb.build(), chestLid = cl.build(), chestGlow = cg.build(), altar = a.build();
+  // real KayKit pieces once loaded: the stall's barrel + crate, the treasure chest (with its true hinge) and the shrine's four stones
+  let lidPivot: [number, number, number] = [0, 0.9, -0.65], lidOffset: [number, number, number] = [0, 0, 0.65];
+  if (kit) {
+    const goods = new KB([1, 1]).addColored(stall).kit(kit, 'barrel_large', [-3.0, 0, 0.6], [0, 0, 0], [0.66, 0.62, 0.66], { wood: '#a87038' }).kit(kit, 'box_large', [3.0, 0, 0.5], [0, 0.25, 0], 0.72, { wood: '#c08a50' }).build();
+    stall.dispose(); stall = goods;
+    const CS: [number, number, number] = [1.2, 1.15, 0.95], CO = { metal: '#e8b84a', wood: '#9a5c30' };
+    chest.dispose(); chest = new KB().kit(kit, 'chest', [0, 0, 0], [0, 0, 0], CS, CO).build();
+    chestLid.dispose(); chestLid = new KB().kit(kit, 'chest_lid', [0, 0, 0], [0, 0, 0], CS, CO).build();
+    lidPivot = [0, 0.5 * CS[1], -0.56 * CS[2]]; lidOffset = [0, 0, 0];
+    chestGlow.dispose(); chestGlow = new GB([1, 1]).box(0.3, 0.34, 0.16, [0, 0.56, 0.66], '#ffe08a').sph(0.3, [0, 1.52, 0], '#ffd24a', [2.4, 0.3, 1.6], 6).build();
+    const sh = new KB([0.8, 1.08]);
+    sh.cyl(2.0, 2.2, 0.35, 18, [0, 0.175, 0], '#d6cbb2'); sh.cyl(1.6, 1.75, 0.3, 18, [0, 0.5, 0], '#ece4d2');
+    sh.torus(1.63, 0.07, [0, 0.66, 0], '#5b8fd9', [Math.PI / 2, 0, 0], 1, 28);
+    sh.cyl(0.42, 0.58, 1.1, 12, [0, 1.2, 0], '#f2ebdc'); sh.torus(0.5, 0.06, [0, 0.95, 0], '#e8c04a', [Math.PI / 2, 0, 0], 1, 18);
+    sh.cyl(0.78, 0.48, 0.28, 12, [0, 1.88, 0], '#ece4d2'); sh.torus(0.74, 0.07, [0, 2.02, 0], '#e8c04a', [Math.PI / 2, 0, 0], 1, 22);
+    for (let k = 0; k < 4; k++) {   // four candle shrines round the dais (their faces outwards), crowned by the small gems of the glow mesh
+      const ang = Math.PI / 4 + (k * Math.PI) / 2, x = Math.cos(ang) * 1.72, z = Math.sin(ang) * 1.72;
+      sh.kit(kit, 'shrine_candles', [x, 0.62, z], [0, Math.PI / 2 - ang, 0], [0.52, 0.56, 0.52], { metal: '#efe6d0' });
+    }
+    altar.dispose(); altar = sh.build();
+  }
   return {
-    fountain: f.build(), fountainWater: fw.build(), stall: m.build(), stallLamps: ml.build(), chest: cb.build(), chestLid: cl.build(), chestGlow: cg.build(), altar: a.build(), altarGlow: ag.build(),
+    fountain: f.build(), fountainWater: fw.build(), stall, stallLamps: ml.build(), chest, chestLid, chestGlow, lidPivot, lidOffset, altar, altarGlow: ag.build(),
   };
 }
 
 /** Camp room props: tent + campfire in the middle, storage (crates + chest) on the left, training post (dummy + rack) right. */
 function CampProps() {
+  const kit = useKK();
   const geos = useMemo(() => {
     const b = new GB([0.75, 1.08]), g = new GB([1, 1]);
     // tent behind the fire
@@ -662,9 +686,15 @@ function CampProps() {
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; b.ico(0.22, [Math.cos(a) * 0.85, 0.1, 1 + Math.sin(a) * 0.85], '#7a766e', [1, 0.6, 1], 0); }
     g.cone(0.4, 1.0, 6, [0, 0.6, 1], '#ffb040'); g.cone(0.22, 0.7, 5, [0.05, 0.55, 1.05], '#fff0a0');
     // storage (left): crate stack + chest
-    const s = new GB([0.75, 1.08]);
-    s.box(1.1, 1.1, 1.1, [0, 0.55, 0], '#8a6a44'); s.box(1.0, 1.0, 1.0, [1.15, 0.5, 0.2], '#7a5a38'); s.box(0.9, 0.9, 0.9, [0.5, 1.55, 0.1], '#9a7a50');
-    s.box(1.4, 0.7, 0.9, [-1.1, 0.35, 0.9], '#6a4a2a'); s.box(1.45, 0.25, 0.95, [-1.1, 0.82, 0.9], '#8a6a3a'); s.box(0.2, 0.25, 0.1, [-1.1, 0.55, 1.36], '#e9b949');
+    const s = new KB([0.75, 1.08]);
+    if (kit) {
+      const w = { wood: '#b07a46' }, c = { metal: '#e8b84a', wood: '#8a5430' }, cs: [number, number, number] = [0.82, 0.88, 0.66];
+      s.kit(kit, 'box_large', [0, 0, 0], [0, 0, 0], 0.73, w).kit(kit, 'box_large', [1.15, 0, 0.2], [0, 0.2, 0], 0.67, w).kit(kit, 'box_small', [0.5, 1.1, 0.1], [0, -0.3, 0], 0.9, w);
+      s.kit(kit, 'chest', [-1.1, 0, 0.9], [0, 0, 0], cs, c).kit(kit, 'chest_lid', [-1.1, 0.5 * cs[1], 0.9 - 0.56 * cs[2]], [0, 0, 0], cs, c);
+    } else {
+      s.box(1.1, 1.1, 1.1, [0, 0.55, 0], '#8a6a44'); s.box(1.0, 1.0, 1.0, [1.15, 0.5, 0.2], '#7a5a38'); s.box(0.9, 0.9, 0.9, [0.5, 1.55, 0.1], '#9a7a50');
+      s.box(1.4, 0.7, 0.9, [-1.1, 0.35, 0.9], '#6a4a2a'); s.box(1.45, 0.25, 0.95, [-1.1, 0.82, 0.9], '#8a6a3a'); s.box(0.2, 0.25, 0.1, [-1.1, 0.55, 1.36], '#e9b949');
+    }
     // training post (right): dummy + weapon rack
     const t = new GB([0.75, 1.08]);
     t.cyl(0.1, 0.1, 1.9, 6, [0, 0.95, 0], '#6a4a2a'); t.cyl(0.42, 0.36, 0.9, 8, [0, 1.25, 0], '#d9c08a'); t.sph(0.3, [0, 2.0, 0], '#d9c08a', 1, 7); t.box(1.5, 0.14, 0.14, [0, 1.5, 0], '#6a4a2a');
@@ -675,7 +705,7 @@ function CampProps() {
     an.cyl(0.55, 0.65, 0.7, 10, [0, 0.35, 0], '#7a5a38'); an.box(1.1, 0.35, 0.55, [0, 0.95, 0], '#5c6470'); an.box(0.6, 0.3, 0.4, [0, 0.72, 0], '#4c535e');
     an.cone(0.22, 0.6, 6, [0.8, 0.98, 0], '#5c6470', [0, 0, -Math.PI / 2]); an.box(0.12, 0.08, 0.7, [-0.15, 1.18, 0.1], '#6a4a2a', [0, 0.5, 0]); an.box(0.28, 0.2, 0.2, [-0.3, 1.2, -0.18], '#8a929e');
     return { base: b.build(), fire: g.build(), storage: s.build(), train: t.build(), anvil: an.build() };
-  }, []);
+  }, [kit]);
   const mats = useMemo(() => ({ lit: litMat({ roughness: 0.85 }), glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.8, 1.4, 1.0) }) }), []);
   const root = useRef<Group>(null!), fire = useRef<Mesh>(null!), st = useRef<Group>(null!), tr = useRef<Group>(null!), an = useRef<Group>(null!);
   // floating name tags (like the town buildings) so the storage and the training post read at a glance
@@ -708,7 +738,8 @@ function CampProps() {
 }
 
 function Stations() {
-  const geos = useMemo(stationGeos, []);
+  const kit = useKK();
+  const geos = useMemo(() => stationGeos(kit), [kit]);
   const mats = useMemo(() => ({
     lit: litMat({ roughness: 0.85 }),
     glow: new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.5, 1.5, 1.5), transparent: true, opacity: 0.92 }),
@@ -788,14 +819,14 @@ function Stations() {
       </group>
       <group ref={chest}>
         <mesh geometry={geos.chest} material={mats.lit} castShadow receiveShadow />
-        <group ref={lid} position={[0, 0.9, -0.65]}><mesh geometry={geos.chestLid} material={mats.lit} position={[0, 0, 0.65]} castShadow /></group>
+        <group ref={lid} position={geos.lidPivot}><mesh geometry={geos.chestLid} material={mats.lit} position={geos.lidOffset} castShadow /></group>
         <mesh ref={chestGlow} geometry={geos.chestGlow} material={mats.glow} />
         <mesh ref={beam} geometry={beamRes.geo} material={beamRes.mat} visible={false} renderOrder={3} />
       </group>
       {[0, 1].map((i) => (
         <group key={i} ref={(g) => { xc.current[i] = g; }} visible={false}>
           <mesh geometry={geos.chest} material={mats.lit} castShadow receiveShadow />
-          <group ref={(g) => { xl.current[i] = g; }} position={[0, 0.9, -0.65]}><mesh geometry={geos.chestLid} material={mats.lit} position={[0, 0, 0.65]} castShadow /></group>
+          <group ref={(g) => { xl.current[i] = g; }} position={geos.lidPivot}><mesh geometry={geos.chestLid} material={mats.lit} position={geos.lidOffset} castShadow /></group>
           <mesh ref={(m) => { xb.current[i] = m; }} geometry={beamRes.geo} material={beamRes.mat} visible={false} renderOrder={3} />
         </group>
       ))}
@@ -865,12 +896,19 @@ function archOpening(): ShapeGeometry {
 }
 /** Weathered stone arch: stacked irregular pillar blocks, a ring of wedge stones (one fallen), a stepped round dais,
  *  moss, rubble; `runes` gets the glowing rune inlays (tinted per portal). */
-function buildRuinArch(): { stone: BufferGeometry; runes: BufferGeometry } {
-  const b = new GB([0.72, 1.08]), g = new GB([1, 1]), rnd = mulberry32(911);
+function buildRuinArch(kit: KK | null): { stone: BufferGeometry; runes: BufferGeometry } {
+  const b = new KB([0.72, 1.08]), g = new GB([1, 1]), rnd = mulberry32(911);
   const ST = ['#8c8a92', '#7c7a84', '#9a97a2', '#85838c'], MOSS = '#5f8a3e';
   // dais: two worn round steps + cracked flagstones
   b.cyl(2.85, 3.0, 0.28, 14, [0, 0.14, 0], '#6f6c76'); b.cyl(2.35, 2.5, 0.22, 14, [0, 0.38, 0], '#7d7a85');
   for (let k = 0; k < 7; k++) { const a = (k / 7) * Math.PI * 2 + rnd() * 0.4; b.box(0.7 + rnd() * 0.4, 0.06, 0.5 + rnd() * 0.3, [Math.cos(a) * 1.6, 0.5, Math.sin(a) * 1.6], ST[k % 4], [0, a, 0]); }
+  if (kit) {   // the KayKit stone arch on the dais, with the same rune inlays + keystone gem on its front
+    b.kit(kit, 'arch', [0, 0.38, 0], [0, 0, 0], [1.1, 1.15, 1.45], { tint: '#f0ecf6', shade: [0.86, 1.08] });
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 3; k++) { const y = 1.0 + k * 0.7; g.box(0.08, 0.38, 0.04, [sx * 1.98, y, 0.6], '#ffffff'); g.box(0.24, 0.05, 0.04, [sx * 1.98, y + 0.08, 0.6], '#ffffff'); }
+    }
+    g.octa(0.22, [0, 5.15, 0.62], '#ffffff', [1, 1.2, 0.6]);
+  } else {
   // pillars: 4 stacked blocks each, slightly offset / tilted; the left one is broken lower and leans
   for (const sx of [-1, 1]) {
     let y = 0.5;
@@ -892,6 +930,7 @@ function buildRuinArch(): { stone: BufferGeometry; runes: BufferGeometry } {
     if (k === 4) { b.box(0.5, 0.5, 0.9, [cx, cy + 0.05, 0], '#a8a4b0', [0, 0, a - Math.PI / 2]); g.octa(0.18, [cx, cy, 0.46], '#ffffff'); }   // keystone + gem
     else g.box(0.18, 0.06, 0.04, [cx * 0.86, 3.0 + Math.sin(a) * 1.68, 0.43], '#ffffff', [0, 0, a]);
   }
+  }
   // rubble + moss tufts round the base
   for (let k = 0; k < 9; k++) { const a = rnd() * Math.PI * 2, d = 2.6 + rnd() * 1.1; b.ico(0.18 + rnd() * 0.22, [Math.cos(a) * d, 0.12, Math.sin(a) * d], ST[k % 4], [1, 0.7, 1], 0, [rnd(), rnd(), rnd()]); }
   for (let k = 0; k < 6; k++) { const a = rnd() * Math.PI * 2; b.sph(0.2 + rnd() * 0.15, [Math.cos(a) * 2.7, 0.3, Math.sin(a) * 2.7], MOSS, [1.3, 0.5, 1.3], 5); }
@@ -900,10 +939,13 @@ function buildRuinArch(): { stone: BufferGeometry; runes: BufferGeometry } {
 
 const RISE = 1.25;   // seconds for the arch to rise out of the ground
 function Portals() {
+  const kit = useKK();
   const geos = useMemo(() => {
-    const { stone, runes } = buildRuinArch();
-    return { stone, runes, opening: archOpening(), sigil: new RingGeometry(2.0, 2.9, 40).rotateX(-Math.PI / 2), inner: new CircleGeometry(2.0, 32).rotateX(-Math.PI / 2) };
-  }, []);
+    const { stone, runes } = buildRuinArch(kit);
+    const opening = archOpening();
+    if (kit) opening.scale(1.1, 1, 1);   // (the kit arch is a touch wider inside)
+    return { stone, runes, opening, sigil: new RingGeometry(2.0, 2.9, 40).rotateX(-Math.PI / 2), inner: new CircleGeometry(2.0, 32).rotateX(-Math.PI / 2) };
+  }, [kit]);
   const groups = useRef<(Group | null)[]>([]), lifts = useRef<(Group | null)[]>([]);
   const runeMats = useMemo(() => [0, 1, 2, 3].map(() => new MeshBasicMaterial({ toneMapped: false, color: new Color(), vertexColors: true })), []);
   const vortexMats = useMemo(() => [0, 1, 2, 3].map(() => new ShaderMaterial({ vertexShader: VORTEX_VS, fragmentShader: VORTEX_FS, transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { uTime: { value: 0 }, uColor: { value: new Color() }, uAlpha: { value: 0 } } })), []);

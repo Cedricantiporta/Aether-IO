@@ -42,7 +42,8 @@ const Body: React.FC = () => {
 };
 
 export const GameMenu: React.FC = () => {
-  const open = useUiStore((s) => s.menuOpen);
+  // (hidden while a window opened from it is up: the glass would show the menu through it; it is back when that closes)
+  const open = useUiStore((s) => s.menuOpen && !(s.settingsOpen || s.codexOpen || s.collectionOpen || s.goalsOpen || s.questLogOpen));
   return (
     <Modal open={open} onClose={() => useUiStore.getState().openMenu(false)} title="Menu" width="min(40rem, 94vw)" z={140}>
       <Body />

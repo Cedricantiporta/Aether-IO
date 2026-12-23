@@ -10,6 +10,7 @@ import { world } from '../engine/world';
 import { GB, litMat } from './util';
 import { groundY } from './terrainFn';
 import { chunks, dustPuff } from './fx';
+import { KB, useKK, type KK } from './kkProps';
 
 const N = TOWN_CHESTS.length, SPARK_N = 3, SPARK_R = 38, HINGE_Y = 0.62, HINGE_Z = -0.5, OPEN_ANG = 1.95;
 const WOOD = '#d9954f', WOOD2 = '#b9753a', CREAM = '#fff0c8', GOLD = '#f5c542', GEM = '#6fc4ee';
@@ -35,12 +36,19 @@ function buildLid(): BufferGeometry {
   return b.build();
 }
 
+// the KayKit chest (same hinge-based layout): body + lid, gold trim + the little blue gem lock
+const KS: [number, number, number] = [0.9, 0.9, 0.72], KHINGE_Y = 0.5 * KS[1], KHINGE_Z = -0.56 * KS[2];
+const KO = { metal: GOLD, wood: '#b5713c' };
+const kitBody = (k: KK): BufferGeometry => new KB().kit(k, 'chest', [0, 0, 0], [0, 0, 0], KS, KO).octa(0.11, [0, 0.4, 0.5], GEM, [1, 1.25, 0.8]).build();
+const kitLid = (k: KK): BufferGeometry => new KB().kit(k, 'chest_lid', [0, 0, 0], [0, 0, 0], KS, KO).build();
+
 const _o = new Object3D(), _base = new Matrix4(), _hinge = new Matrix4(), _lid = new Matrix4(), _q = new Quaternion(), _one = new Vector3(1, 1, 1), _p = new Vector3(), _up = new Vector3(0, 1, 0);
 
 export function TownChests() {
   const mat = useMemo(() => litMat({ roughness: 0.8 }), []);
   const spMat = useMemo(() => new MeshBasicMaterial({ color: 0xfff2b0, toneMapped: false, transparent: true, opacity: 0.95, depthWrite: false }), []);
-  const bodyGeo = useMemo(buildBody, []), lidGeo = useMemo(buildLid, []), spGeo = useMemo(() => new OctahedronGeometry(1, 0), []);
+  const kit = useKK();
+  const bodyGeo = useMemo(() => (kit ? kitBody(kit) : buildBody()), [kit]), lidGeo = useMemo(() => (kit ? kitLid(kit) : buildLid()), [kit]), spGeo = useMemo(() => new OctahedronGeometry(1, 0), []);
   const body = useRef<InstancedMesh>(null!), lid = useRef<InstancedMesh>(null!), spark = useRef<InstancedMesh>(null!);
   const ys = useMemo(() => TOWN_CHESTS.map((c) => groundY(c.x, c.z) - 0.02), []);
   const ang = useMemo(() => new Float32Array(N).fill(-1), []);      // last drawn lid angle (-1 = not drawn yet)
@@ -57,7 +65,7 @@ export function TownChests() {
     for (let i = 0; i < N * SPARK_N; i++) { _o.position.set(0, -50, 0); _o.scale.set(0, 0, 0); _o.updateMatrix(); spark.current.setMatrixAt(i, _o.matrix); }
     spark.current.instanceMatrix.needsUpdate = true;
     ang.fill(-1);
-  }, [ys, ang]);
+  }, [ys, ang, kit]);
 
   useFrame(() => {
     const t = world.village.chestT, px = world.player.pos.x, pz = world.player.pos.z, now = world.time;
@@ -74,7 +82,7 @@ export function TownChests() {
       if (Math.abs(a - ang[i]) > 1e-4) {
         ang[i] = a;
         _q.setFromAxisAngle(_up, TOWN_CHESTS[i].yaw); _p.set(c.x, ys[i], c.z); _base.compose(_p, _q, _one);
-        _hinge.makeRotationX(-a); _hinge.setPosition(0, HINGE_Y, HINGE_Z);
+        _hinge.makeRotationX(-a); _hinge.setPosition(0, kit ? KHINGE_Y : HINGE_Y, kit ? KHINGE_Z : HINGE_Z);
         _lid.multiplyMatrices(_base, _hinge); lid.current.setMatrixAt(i, _lid); lidDirty = true;
       }
       // ---- sparkles: only unopened chests near the hero
