@@ -3,12 +3,13 @@
 // swing, cast, flinch and claw out of the ground; poses are written in useFrame. A thin HP bar shows once hurt.
 import React, { useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Material } from 'three';
+import { AdditiveBlending, BufferGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, type Material } from 'three';
 import { world } from '../engine/world';
 import { GB, litMat } from './util';
 import { CELL, pushHalo } from './fx';
 
 import { darkKnightDef, darkDragonDef } from './darkLegionRig';
+import { kitRig, useSkeletonKit } from './skeletonKit';
 import { BONE, BONE2, glowOf, sub, skeletonDef, type V3, type RigDef } from './skeletonRig';
 
 function golemDef(): RigDef {
@@ -32,7 +33,7 @@ function golemDef(): RigDef {
   };
 }
 
-interface Rig { root: Group; hips: Group; head: Group; armL: Group; armR: Group; legL: Group; legR: Group }
+interface Rig { hipY: number; cast: number; aim: number; root: Group; hips: Group; head: Group; armL: Group; armR: Group; legL: Group; legR: Group }
 interface Slot { outer: Group; body: Group; rigs: Rig[]; bar: Group; fill: Mesh; ward: Mesh }
 
 function buildRig(d: RigDef, mat: Material, glow: Material): Rig {
@@ -44,7 +45,7 @@ function buildRig(d: RigDef, mat: Material, glow: Material): Rig {
   const head = piv(d.head, hips, d.hips), armL = piv(d.armL, hips, d.hips), armR = piv(d.armR, hips, d.hips);
   const legL = piv(d.legL, root), legR = piv(d.legR, root);
   mesh(d.geo.head, head); mesh(d.geo.armL, armL); mesh(d.geo.armR, armR); mesh(d.geo.legL, legL); mesh(d.geo.legR, legR);
-  return { root, hips, head, armL, armR, legL, legR };
+  return { hipY: d.hips[1], cast: d.cast ?? -1.5, aim: d.aim ?? -1.45, root, hips, head, armL, armR, legL, legR };
 }
 
 const PET_GHOST: [number, number, number][] = [[1.6, 1.6, 1.6], [0.8, 1.8, 0.8], [0.7, 1.2, 2.2], [1.6, 0.8, 2.2], [2.2, 1.7, 0.6], [2.2, 0.8, 1.6]];
@@ -54,11 +55,19 @@ const BAR_Y = [2.75, 3.0, 8.7, 2.85, 3.05, 8.4];
 
 export function Minions({ pool = world.minions as unknown as typeof world.ghostMinions, ghost = false }: { pool?: typeof world.ghostMinions; ghost?: boolean } = {}) {   // (ghost: the co-op partner's summons, see net/coopMinions.ts)
   const N = pool.length;
+  const skel = useSkeletonKit();
   const slots = useMemo<Slot[]>(() => {
     const mat = litMat({ roughness: 0.8 });
     if (ghost) { mat.transparent = true; mat.opacity = 0.5; mat.depthWrite = false; }
     const glow = new MeshBasicMaterial({ color: 0xc27cff, toneMapped: false });
-    const defs = [skeletonDef('W'), skeletonDef('M'), golemDef(), skeletonDef('A'), darkKnightDef(), darkDragonDef()];
+    // the real skeletons once loaded: dark violet bone + violet soul-fire eyes, so they never read as hostile; the Dark Legion
+    // knight is a darker plum. Golem and dragon stay as they are. (order = the rig index below)
+    const tinted = (color: number) => { const s = new MeshStandardMaterial({ map: skel!.map, color, emissive: 0x24104a, roughness: 0.8 }); if (ghost) { s.transparent = true; s.opacity = 0.5; s.depthWrite = false; } return s; };
+    const bone = skel ? tinted(0xcbbcff) : mat, plum = skel ? tinted(0x7c68c0) : mat;
+    const sk = (v: 'W' | 'M' | 'A') => (skel ? kitRig(skel, v, '#c27cff') : skeletonDef(v));
+    const soul = new MeshBasicMaterial({ color: 0xe2b8ff, toneMapped: false });   // brighter than the golem's glow: the summons' eyes are small
+    const defs = [sk('W'), sk('M'), golemDef(), sk('A'), skel ? kitRig(skel, 'D', '#c27cff') : darkKnightDef(), darkDragonDef()];
+    const mats = [bone, bone, mat, bone, plum, mat];
     const barBg = new MeshBasicMaterial({ color: 0x140c1c, transparent: true, opacity: 0.8, depthTest: false, side: DoubleSide });
     const barFg = new MeshBasicMaterial({ color: 0xb48cff, depthTest: false, side: DoubleSide });
     const plane = new PlaneGeometry(1, 1);
@@ -67,14 +76,14 @@ export function Minions({ pool = world.minions as unknown as typeof world.ghostM
     return Array.from({ length: N }, () => {
       const outer = new Group(), body = new Group();
       outer.visible = false; outer.add(body);
-      const rigs = defs.map((d) => { const r = buildRig(d, mat, glow); body.add(r.root); return r; });
+      const rigs = defs.map((d, k) => { const r = buildRig(d, mats[k], skel && k !== 2 && k !== 5 ? soul : glow); body.add(r.root); return r; });
       const bar = new Group(); outer.add(bar);
       const bg = new Mesh(plane, barBg); bg.scale.set(1.04, 0.15, 1); bg.renderOrder = 10; bar.add(bg);
       const fill = new Mesh(plane, barFg); fill.scale.set(1, 0.1, 1); fill.position.z = 0.001; fill.renderOrder = 11; bar.add(fill);
       const ward = new Mesh(wardGeo, wardMat); ward.visible = false; outer.add(ward);
       return { outer, body, rigs, bar, fill, ward };
     });
-  }, [N, ghost]);
+  }, [N, ghost, skel]);
 
   useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
@@ -97,7 +106,7 @@ export function Minions({ pool = world.minions as unknown as typeof world.ghostM
 
       // walk cycle + idle breathing
       const idle = 1 - mv, breathe = Math.sin(t * 2.2 + i) * 0.02 * idle;
-      R.hips.position.y = (golem ? 1.0 : 0.8) + Math.abs(Math.cos(w)) * (golem ? 0.08 : 0.06) * mv + breathe;
+      R.hips.position.y = R.hipY + Math.abs(Math.cos(w)) * (golem ? 0.08 : 0.06) * mv + breathe;
       R.hips.rotation.set(0.08 * mv - hurt * 0.3, sw * 0.12 * mv, sw * 0.05 * mv);
       R.legL.rotation.x = sw * 0.75 * mv; R.legR.rotation.x = -sw * 0.75 * mv;
       R.head.rotation.set(Math.sin(t * 1.3 + i) * 0.08 * idle, Math.sin(t * 0.9 + i * 2) * 0.35 * idle, Math.sin(t * 1.7 + i) * 0.1);
@@ -110,10 +119,10 @@ export function Minions({ pool = world.minions as unknown as typeof world.ghostM
         const up = u < 0.3 ? u / 0.3 : 0, strike = u >= 0.3 && u < 0.55 ? (u - 0.3) / 0.25 : u >= 0.55 ? 1 - (u - 0.55) / 0.45 : 0;
         if (bow) {    // raise the bow, draw back, loose
           const hold = u < 0.75 ? Math.min(1, u / 0.2) : (1 - u) / 0.25;
-          aL = -1.5 * hold; zL = 0.1; aR = -1.45 * hold; zR = -0.25 * hold - 0.2 * Math.min(1, u / 0.5) * hold;
+          aL = -1.5 * hold; zL = 0.1; aR = R.aim * hold; zR = -0.25 * hold - 0.2 * Math.min(1, u / 0.5) * hold;
           R.hips.rotation.y += -0.5 * hold;
         } else if (mage) {   // staff thrust forward, head back
-          aR = -1.5 * Math.min(1, u / 0.25) * (u < 0.7 ? 1 : (1 - u) / 0.3); R.head.rotation.x -= 0.25 * m.swing;
+          aR = R.cast * Math.min(1, u / 0.25) * (u < 0.7 ? 1 : (1 - u) / 0.3); R.head.rotation.x -= 0.25 * m.swing;
         } else if (golem) {   // both fists overhead, then slam
           const a = u < 0.4 ? -2.8 * (u / 0.4) : -2.8 + 2.6 * Math.min(1, (u - 0.4) / 0.2);
           aL = aR = a; zL = 0.15 + 0.2 * up; zR = -zL;
@@ -150,5 +159,5 @@ export function Minions({ pool = world.minions as unknown as typeof world.ghostM
       if ((k !== 1 && k !== 3) || (i + Math.floor(t * 4)) % 2 === 0) pushHalo(m.x, golem ? 3.9 : 1.8, m.z, golem ? 3.6 : 1.3, 1.0, 0.5, 2.0, 0.22, CELL.GLOW);   // violet necromantic glow
     }
   });
-  return <>{slots.map((s, i) => <primitive key={i} object={s.outer} />)}</>;
+  return <>{slots.map((s) => <primitive key={s.outer.uuid} object={s.outer} />)}</>;
 }

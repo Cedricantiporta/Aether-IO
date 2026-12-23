@@ -3,10 +3,11 @@ import { BufferGeometry, Euler, Matrix4, Quaternion, Vector3, InstancedMesh } fr
 import type { Enemy, EnemyKind } from '../engine/types';
 import { GB, TAU, clamp, lerp } from './util';
 import { makeBow } from './weapons';
-import { skeletonDef, glowOf } from './skeletonRig';
+import { skeletonDef, glowOf, type RigDef } from './skeletonRig';
+import { kitRig, type SkeletonKit } from './skeletonKit';
 import { meleeT, strikeT, windK, MELEE_WINDUP } from '../engine/systems/enemies';
 
-export type MatKey = 'lit' | 'lit2' | 'jelly' | 'glow' | 'ghost' | 'kit';
+export type MatKey = 'lit' | 'lit2' | 'jelly' | 'glow' | 'ghost' | 'kit' | 'skel';
 export interface Part { geo: BufferGeometry; mat: MatKey }
 export interface ModelDef {
   parts: Part[];
@@ -181,13 +182,13 @@ function bat(): ModelDef {
 /** Hostile skeletons (roster archers, warriors, mages and the dark necromancer's raised dead) wear the exact Raise Dead rigs of
  *  render/skeletonRig.ts: 'W' sword + shield (melee slash), 'M' robed staff (magic bolt), 'A' hooded bowman (arrows). */
 const SK_ROT = new Float32Array(12);   // (pose scratch: no per-frame allocation)
-function minionSkeleton(v: 'W' | 'M' | 'A'): ModelDef {
-  const d = skeletonDef(v), mage = v === 'M', bow = v === 'A';
+function minionSkeleton(v: 'W' | 'M' | 'A', d: RigDef = skeletonDef(v), mat: MatKey = 'lit'): ModelDef {
+  const mage = v === 'M', bow = v === 'A';
   const order = ['torso', 'head', 'armL', 'armR', 'legL', 'legR'] as const;
   const piv = [d.hips, d.head, d.armL, d.armR, d.legL, d.legR];
   const parts: Part[] = [];
   const glowIdx: number[] = [];   // for each lit part: the index of its glow twin (or -1)
-  for (const k of order) parts.push({ geo: d.geo[k], mat: 'lit' });
+  for (const k of order) parts.push({ geo: d.geo[k], mat });
   for (let i = 0; i < order.length; i++) { const g = glowOf.get(d.geo[order[i]]); if (g) { glowIdx[parts.length] = i; parts.push({ geo: g, mat: 'glow' }); } }
   return {
     parts, headY: 2.1, shadow: 0.6,
@@ -198,8 +199,8 @@ function minionSkeleton(v: 'W' | 'M' | 'A'): ModelDef {
       const mw = meleeT[e.id] > 0 ? 1 - meleeT[e.id] / MELEE_WINDUP : 0, st = strikeT[e.id];
       P.body(abs(Math.cos(ph)) * 0.05 * mv, 0.08 * mv - 0.08 * wk, sw * 0.04 * mv, 1, 1);
       let aL = -sw * 0.55 * mv, aR = sw * 0.55 * mv, zL = 0.08, zR = -0.08;
-      if (bow) { const hold = max(wk, rec * 0.7); aL = lerp(aL, -1.5, hold); aR = lerp(aR, -1.45, hold); zR = -0.2 - 0.25 * hold; }
-      else if (mage) { aR = lerp(aR, -1.5, max(wk, rec)); }
+      if (bow) { const hold = max(wk, rec * 0.7); aL = lerp(aL, -1.5, hold); aR = lerp(aR, d.aim ?? -1.45, hold); zR = -0.2 - 0.25 * hold; }
+      else if (mage) { aR = lerp(aR, d.cast ?? -1.5, max(wk, rec)); if (d.cast !== undefined) aL = lerp(aL, -1.3, max(wk, rec)); }
       else {   // warrior: sword overhead while winding up (WINDUP or the basic melee), slashing down on the strike; shield up
         const up = max(wk, mw);
         aR = lerp(aR, -2.7, up); if (st > 0) aR = lerp(aR, 0.2, st);
@@ -212,6 +213,14 @@ function minionSkeleton(v: 'W' | 'M' | 'A'): ModelDef {
       P.glow = 1.3 + max(wk, mw) * 2.5;
     },
   };
+}
+
+/** The real KayKit skeletons (render/skeletonKit.ts) in place of the primitive ones, once loaded. Hostile eyes burn ember
+ *  orange (the necromancer's summons burn violet); Ignar's dark knight gets the axe + tower shield look (tinted in Enemies.tsx). */
+export function getSkeletonModels(base: Partial<Record<EnemyKind, ModelDef>>, kit: SkeletonKit | null): Partial<Record<EnemyKind, ModelDef>> {
+  if (!kit) return base;
+  const mk = (v: 'W' | 'M' | 'A') => minionSkeleton(v, kitRig(kit, v, '#ff8a24'), 'skel');
+  return { ...base, SKELETON_WARRIOR: mk('W'), SKELETON_MAGE: mk('M'), SKELETON_ARCHER: mk('A'), BOSS_DKNIGHT: minionSkeleton('W', kitRig(kit, 'D', '#c070ff'), 'skel') };
 }
 
 // ------------------------------------------- RAISED DEAD (dark necromancer) ---
