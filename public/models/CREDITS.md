@@ -14,5 +14,7 @@
 
 - Glacius the Frost Wyrm (`render/wyrmMesh.ts`, bundled): **Low Poly Ice Dragon** by xTerryx, https://opengameart.org/content/low-poly-ice-dragon, CC0 1.0. Converted by `art/tools/bake_ice_dragon.py`.
 
+- Slime King and Ignar (`creatures/bosses_v1.bin`): **Quaternius** — Ultimate Monsters (spiky blob, demon), CC0 1.0, with crowns, horns, armour and weapons added by `art/tools/boss_extras.mjs`. Baked by `art/tools/bake_monsters.mjs --bosses`.
+
 Sourced via the `hearthling` npm package (which credits KayKit and Kenney).
 Everything else (enemies, bosses, projectiles, VFX, buildings, terrain) is procedurally generated in code.
