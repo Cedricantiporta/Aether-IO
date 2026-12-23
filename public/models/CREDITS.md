@@ -3,6 +3,7 @@
 - Characters (Barbarian, Mage, Ranger, Knight, Rogue_Hooded) and rig animations
   (Rig_Medium_General, Rig_Medium_MovementBasic): **KayKit – Adventurers Character Pack**
   by Kay Lousberg — https://kaylousberg.com/game-assets — released under CC0 1.0.
+- Skeletons (`skeletons.glb`: warrior / mage / rogue with their weapons and shields): **KayKit – Skeletons Character Pack** by Kay Lousberg — CC0 1.0. Converted by `art/tools/bake_skeletons.mjs`.
 - Trees (tree_oak, tree_palm, tree_pineDefaultA/B): **Kenney** — https://kenney.nl — CC0 1.0.
 
 - Nature models (`nature_qt.glb`: common / pine / twisted / dead trees, bushes, flowers, ferns, grass, clover, mushrooms, pebbles, rocks): **Quaternius** — Stylized Nature MegaKit — https://quaternius.com — CC0 1.0. Converted by `art/blender/quaternius_nature.py`.
