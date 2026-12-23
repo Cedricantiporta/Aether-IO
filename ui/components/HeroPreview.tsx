@@ -1,5 +1,6 @@
 // 3D preview of a hero class for the character screen: the KayKit model (with the class weapon and outfit tint) idling
 // on a slow turntable in its own small canvas over the dark golden backdrop.
+import { useWeaponKit } from '../../render/weaponKit';
 import React, { Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { AnimationMixer, Group, Mesh, MeshStandardMaterial } from 'three';
@@ -28,6 +29,7 @@ function Model({ hero, tint, gear }: { hero: HeroClass; tint: string; gear?: str
     return tintGear(ch.meshes, { helmet, armor, gloves, boots, accessory, hero });
   }, [ch, gear, tint, hero]);
   // the class weapon in the right hand
+  const kit = useWeaponKit();
   useEffect(() => {
     if (!ch.handR) return;
     const w = hero === 'ARCHER' ? makeBow('#c9a052', 0) : hero === 'WIZARD' ? makeStaff('#8fb8ff', 0) : hero === 'NECROMANCER' ? makeStaff('#7a4ad0', 0) : hero === 'KNIGHT' ? makeSword('#c9a052', 0) : makeAxe('#c9a052', 0);
@@ -37,7 +39,7 @@ function Model({ hero, tint, gear }: { hero: HeroClass; tint: string; gear?: str
     g.add(new Mesh(w.body, mat), new Mesh(w.glow, mat));
     ch.handR.add(g);
     return () => { ch.handR!.remove(g); w.body.dispose(); w.glow.dispose(); };
-  }, [ch, hero]);
+  }, [ch, hero, kit]);
   // gentle sway toward the camera instead of a full turntable
   useFrame(({ clock }, dt) => { mixer.update(Math.min(dt, 0.05)); if (spin.current) spin.current.rotation.y = 0.35 + Math.sin(clock.elapsedTime * 0.5) * 0.35; });
   return <group ref={spin}><primitive object={ch.root} /></group>;

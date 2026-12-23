@@ -1,9 +1,10 @@
 // The run ally (engine/systems/ally.ts): a KayKit adventurer who fights beside the hero for one room. Position, facing,
 // swing and hit flinch come from its world.minions slot; this draws the model, a name tag, an HP bar and a speech line.
+import { useWeaponKit } from './weaponKit';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AnimationMixer, Color, Group, LoopOnce, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, type AnimationAction, type Material } from 'three';
-import { HANDSLOT_QUAT, makeBow, makeShield, makeStaff, makeSword } from './weapons';
+import { HANDSLOT_QUAT, SHIELD_QUAT, makeBow, makeShield, makeStaff, makeSword } from './weapons';
 import { world } from '../engine/world';
 import { ally, ALLIES } from '../engine/systems/ally';
 import { useWorldCounter } from './hooks';
@@ -35,6 +36,7 @@ function Actor({ def }: { def: number }) {
     ch.mats.forEach((m: any) => { if (m.color) m.color.copy(tint); });
   }, [ch, d]);
   const wmats = useRef<Material[]>([]);
+  const kit = useWeaponKit();
   // weapon on the hand bones (owner): knight sword + shield, ranger bow, mage staff
   useEffect(() => {
     const added: { p: { remove: (o: any) => void }; o: Group }[] = [];
@@ -53,12 +55,12 @@ function Actor({ def }: { def: number }) {
       const sh = makeShield(acc, 2), g = new Group();
       const sm = litMat({ roughness: 0.45, metalness: 0.5 });
       g.add(new Mesh(sh.body, sm));
-      g.rotation.set(0, Math.PI / 2, 0); g.scale.setScalar(1.5); g.position.set(0, 0.1, 0.05);
+      g.quaternion.copy(SHIELD_QUAT); g.scale.setScalar(1.25); g.position.set(0, 0.16, 0.14);
       ch.handL.add(g); added.push({ p: ch.handL, o: g }); mats.push(sm);
     }
     wmats.current = mats;
     return () => { for (const a of added) a.p.remove(a.o); for (const m of mats) m.dispose(); wmats.current = []; };
-  }, [ch, d]);
+  }, [ch, d, kit]);
   useEffect(() => {
     const m = new AnimationMixer(ch.root), s = S.current;
     const mk = (n: string, w = 0, once = false) => { const c = clips[n]; if (!c) return null; const a = m.clipAction(c); a.setEffectiveWeight(w); if (once) { a.setLoop(LoopOnce, 1); a.clampWhenFinished = false; } a.play(); return a; };

@@ -1,5 +1,6 @@
 // The co-op partner's hero: the same KayKit model / weapon / gear tint as the local Hero, driven by `world.remote`
 // (net/coop.ts writes the interpolated position every frame). A soft teal ring on the ground and a name plate mark it as "the friend".
+import { useWeaponKit } from './weaponKit';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { AnimationAction, AnimationMixer, Color, DoubleSide, Group, LoopOnce, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
@@ -11,7 +12,7 @@ import { useCoop } from '../net/coopStore';
 import type { HeroSnap } from '../net/protocol';
 import { F_ALIVE, F_ATTACK, F_CAST } from '../net/protocol';
 import { useCharacterInstance, useClips, upperBody, type CharKey } from './characters';
-import { NECRO_TINT, HANDSLOT_QUAT, RARITY_ACCENT, RARITY_TIER, makeAxe, makeBow, makeStaff, makeSword, makeShield, wopts, type WOpts, type WeaponGeo } from './weapons';
+import { NECRO_TINT, HANDSLOT_QUAT, SHIELD_QUAT, RARITY_ACCENT, RARITY_TIER, makeAxe, makeBow, makeStaff, makeSword, makeShield, wopts, type WOpts, type WeaponGeo } from './weapons';
 import { tintGear } from './gear';
 import { labelMaterial } from './label';
 import { angleLerp, damp, clamp, litMat } from './util';
@@ -26,6 +27,7 @@ function buildWeapon(cls: HeroClass, accent: string, tier: number, o?: WOpts): W
 function RemoteModel({ snap }: { snap: HeroSnap }) {
   const cls = snap.c;
   const ch = useCharacterInstance(CHAR[cls]);
+  const kit = useWeaponKit();
   const clips = useClips();
   const root = useRef<Group>(null!), ring = useRef<Mesh>(null!);
   const S = useRef({ mixer: null as AnimationMixer | null, idle: null as AnimationAction | null, run: null as AnimationAction | null, atk: null as AnimationAction | null, cast: null as AnimationAction | null, death: null as AnimationAction | null, wIdle: 1, wRun: 0, yaw: 0, prevFl: 0, wasAlive: true });
@@ -55,7 +57,7 @@ function RemoteModel({ snap }: { snap: HeroSnap }) {
     let sh: { g: Group; w: WeaponGeo; b: Mesh; m: Mesh } | null = null;
     if (cls === 'KNIGHT' && ch.handL) {
       const sw = makeShield(accent, tier, wo), g = new Group();
-      g.position.set(0, 0.05, 0.12); g.rotation.set(Math.PI / 2, Math.PI / 2, 0); g.scale.setScalar(0.9);
+      g.position.set(0, 0.16, 0.12); g.quaternion.copy(SHIELD_QUAT); g.scale.setScalar(0.9);
       const b = new Mesh(sw.body, litMat({ roughness: 0.45, metalness: 0.4 })), m = new Mesh(sw.glow, new MeshBasicMaterial({ vertexColors: true, toneMapped: false, color: new Color(1.6, 1.6, 1.6) }));
       g.add(b, m); ch.handL.add(g); sh = { g, w: sw, b, m };
     }
@@ -63,7 +65,7 @@ function RemoteModel({ snap }: { snap: HeroSnap }) {
       ch.handR!.remove(grp); w.body.dispose(); w.glow.dispose(); for (const sp of w.spins ?? []) sp.geo.dispose(); (body.material as any).dispose(); (glowM.material as any).dispose();
       if (sh) { ch.handL!.remove(sh.g); sh.w.body.dispose(); sh.w.glow.dispose(); (sh.b.material as any).dispose(); (sh.m.material as any).dispose(); }
     };
-  }, [ch, cls, snap.w]);
+  }, [ch, cls, snap.w, kit]);
   // animations
   useEffect(() => {
     const m = new AnimationMixer(ch.root), s = S.current;
